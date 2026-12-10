@@ -3,6 +3,7 @@
 import React, { useRef, useState } from 'react';
 import Draggable from 'react-draggable';
 import styled, { createGlobalStyle } from 'styled-components';
+import { profile } from '@/src/config/profile';
 
 // ─── Win95 Design Tokens ──────────────────────────────────────────────────────
 const W = {
@@ -311,37 +312,8 @@ const StatusPanelFixed = styled(StatusPanel)`
   text-align: center;
 `;
 
-// ─── Data ────────────────────────────────────────────────────────────────────
-const projectsData = [
-  {
-    name: 'DocChat RAG',
-    stack: ['Langchain', 'Express.js', 'React'],
-    url: 'https://docqna.sudhanshucodes.me/',
-    icon: '📄',
-    type: 'Web App',
-  },
-  {
-    name: 'Termi-Chat',
-    stack: ['Socket.io'],
-    url: 'https://github.com/Sudhanshu5669/Termi-Chat',
-    icon: '👾',
-    type: 'CLI Tool',
-  },
-  {
-    name: 'Mind Space',
-    stack: ['Node', 'Docker', 'Python'],
-    url: 'https://github.com/Sudhanshu5669/Mind-Space',
-    icon: '🧠',
-    type: 'Application',
-  },
-  {
-    name: 'Windows Portfolio',
-    stack: ['Next.js', 'React', 'TypeScript'],
-    url: 'https://github.com/Sudhanshu5669/Windows-styled-Portfolio',
-    icon: '🪟',
-    type: 'Portfolio',
-  },
-];
+// ─── Data (edit in src/config/profile.ts) ────────────────────────────────────
+const projectsData = profile.projects;
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 interface ProjectsProps { onClose: () => void; }
@@ -391,7 +363,7 @@ const Projects = ({ onClose }: ProjectsProps) => {
             <ToolBtn>Forward ▶</ToolBtn>
             <ToolBtn>↑ Up</ToolBtn>
             <ToolSeparator />
-            <ToolBtn onClick={() => window.open('https://github.com/Sudhanshu5669','_blank')}>
+            <ToolBtn onClick={() => window.open(profile.links.github,'_blank')}>
               🌐 GitHub Profile
             </ToolBtn>
             <ToolSeparator />

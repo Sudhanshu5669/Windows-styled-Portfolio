@@ -3,6 +3,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Draggable from 'react-draggable';
 import styled, { createGlobalStyle, keyframes } from 'styled-components';
+import { profile } from '@/src/config/profile';
 
 // ─── Win95 Design Tokens ──────────────────────────────────────────────────────
 const W = {
@@ -416,13 +417,13 @@ export default function InternetExplorer({ onClose }: InternetProps) {
   const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [status, setStatus]         = useState('Done');
 
-  const githubUsername = 'sudhanshu5669';
+  const githubUsername = profile.links.githubUsername;
 
   const sites = [
     { id: 'home',     label: 'Homepage', icon: '🏠', url: 'file://C:/Portfolio/home.html'          },
-    { id: 'github',   label: 'GitHub',   icon: '💾', url: 'https://github.com/sudhanshu5669'       },
-    { id: 'linkedin', label: 'LinkedIn', icon: '📋', url: 'https://linkedin.com/in/sudhanshu-‎-1788583a7' },
-    { id: 'mail',     label: 'Email Me', icon: '✉️', url: 'mailto:bhartiyasudhanshu5669@gmail.com' },
+    { id: 'github',   label: 'GitHub',   icon: '💾', url: profile.links.github },
+    { id: 'linkedin', label: 'LinkedIn', icon: '📋', url: profile.links.linkedin },
+    { id: 'mail',     label: 'Email Me', icon: '✉️', url: `mailto:${profile.links.email}` },
   ];
 
   const navigateTo = (id: string, url: string) => {
@@ -624,35 +625,31 @@ export default function InternetExplorer({ onClose }: InternetProps) {
                   </MarqueeBox>
 
                   <h2>Work Experience</h2>
-                  <h3>Full Stack Developer Intern — Bajaj Finserv Health</h3>
-                  <p style={{ fontSize: 11, fontFamily: "'MS Sans Serif', sans-serif", color: W.grayDarker }}>May 2026 – Present</p>
-                  <ul>
-                    <li>Contributing to highly interactive web applications using Next.js</li>
-                    <li>Optimizing database queries and API endpoints for improved performance</li>
-                    <li>Collaborating in agile sprints with design teams to ship quality features</li>
-                  </ul>
+                  {profile.experience.map(e => (
+                    <React.Fragment key={`${e.title}-${e.company}`}>
+                      <h3>{e.title} — {e.company}</h3>
+                      <p style={{ fontSize: 11, fontFamily: "'MS Sans Serif', sans-serif", color: W.grayDarker }}>{e.period}</p>
+                      <ul>
+                        {e.highlights.map(h => <li key={h}>{h}</li>)}
+                      </ul>
+                    </React.Fragment>
+                  ))}
 
                   <h2>Tech Stack &amp; Skills</h2>
                   <table>
                     <tbody>
-                      <tr>
-                        <th style={{ width: 110 }}>Languages</th>
-                        <td>C++, Java, C, JavaScript, TypeScript, Python</td>
-                      </tr>
-                      <tr>
-                        <th>Core Skills</th>
-                        <td>DSA, SQL (PostgreSQL, MySQL), OOP, REST APIs, Git, OS, CN, DBMS</td>
-                      </tr>
-                      <tr>
-                        <th>Frameworks</th>
-                        <td>LangChain, Node.js, Next.js, Drizzle ORM, QDrant, Docker, React, React Native, Express, Flutter</td>
-                      </tr>
+                      {profile.skills.map(g => (
+                        <tr key={g.label}>
+                          <th style={{ width: 110 }}>{g.label}</th>
+                          <td>{g.items.join(', ')}</td>
+                        </tr>
+                      ))}
                     </tbody>
                   </table>
 
                   <Win95Hr />
                   <div style={{ textAlign: 'center' }}>
-                    <Win95Btn onClick={() => window.open('https://www.linkedin.com/in/sudhanshu-‎-1788583a7','_blank')}>
+                    <Win95Btn onClick={() => window.open(profile.links.linkedin,'_blank')}>
                       🤝 Connect on Real LinkedIn
                     </Win95Btn>
                   </div>
@@ -668,7 +665,7 @@ export default function InternetExplorer({ onClose }: InternetProps) {
                       <tbody>
                         <tr>
                           <th style={{ border: 'none', background: 'transparent', width: 70, textAlign: 'right', paddingRight: 8 }}>To:</th>
-                          <td style={{ border: 'none', background: 'transparent' }}>bhartiyasudhanshu5669@gmail.com</td>
+                          <td style={{ border: 'none', background: 'transparent' }}>{profile.links.email}</td>
                         </tr>
                         <tr>
                           <th style={{ border: 'none', background: 'transparent', textAlign: 'right', paddingRight: 8 }}>Subject:</th>
@@ -697,7 +694,7 @@ export default function InternetExplorer({ onClose }: InternetProps) {
                     </p>
                     <Win95Btn
                       onClick={() => window.open(
-                        'https://mail.google.com/mail/?view=cm&fs=1&to=bhartiyasudhanshu5669@gmail.com&su=Portfolio Inquiry',
+                        `https://mail.google.com/mail/?view=cm&fs=1&to=${profile.links.email}&su=Portfolio Inquiry`,
                         '_blank'
                       )}
                     >

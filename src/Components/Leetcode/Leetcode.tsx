@@ -4,6 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Window, WindowContent, WindowHeader, Button, Panel, Separator } from 'react95';
 import Draggable from 'react-draggable';
 import styled, { createGlobalStyle } from 'styled-components';
+import { profile } from '@/src/config/profile';
 
 // ==========================================
 // WIN95 GLOBAL FONT
@@ -274,7 +275,7 @@ interface HeatmapData {
 // ==========================================
 // COMPONENT
 // ==========================================
-export default function LeetCode({ onClose, username = 'sudhanshu_5669' }: LeetCodeProps) {
+export default function LeetCode({ onClose, username = profile.links.leetcodeUsername }: LeetCodeProps) {
   const nodeRef = useRef(null);
 
   const [data, setData] = useState<any>(null);

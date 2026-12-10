@@ -4,6 +4,27 @@ import React, { useState, useRef, useEffect, KeyboardEvent } from 'react';
 import { Window, WindowContent, WindowHeader, Button } from 'react95';
 import Draggable from 'react-draggable';
 import styled, { keyframes, createGlobalStyle } from 'styled-components';
+import { profile } from '@/src/config/profile';
+
+// Formats a skill group as `  Label     : a  b  c`, wrapping long lists
+// onto indented continuation lines so they fit the terminal box.
+function wrapSkills(label: string, items: string[], width = 40) {
+  const prefix = `  ${label.padEnd(10)}: `;
+  const indent = ' '.repeat(prefix.length);
+  const lines: string[] = [];
+  let line = prefix;
+  for (const item of items) {
+    const sep = line === prefix || line === indent ? '' : '  ';
+    if (line.length + sep.length + item.length > width && line.trim().length > 0 && line !== prefix) {
+      lines.push(line);
+      line = indent + item;
+    } else {
+      line += sep + item;
+    }
+  }
+  lines.push(line);
+  return lines.map(text => ({ text, color: '#ffffff' }));
+}
 
 // ─────────────────────────────────────────
 // COMMANDS
@@ -25,9 +46,9 @@ const COMMANDS: Record<string, Array<{ text: string; color?: string }>> = {
     { text: '│         OPERATOR PROFILE             │', color: '#55ff55' },
     { text: '└─────────────────────────────────────┘', color: '#55ff55' },
     { text: '' },
-    { text: '  Name   : Sudhanshu Bhartiya',          color: '#ffffff' },
-    { text: '  Role   : Full Stack Developer Intern', color: '#ffffff' },
-    { text: '  At     : Bajaj Finserv Health',         color: '#ffffff' },
+    { text: `  Name   : ${profile.name}`,    color: '#ffffff' },
+    { text: `  Role   : ${profile.role}`,    color: '#ffffff' },
+    { text: `  At     : ${profile.company}`, color: '#ffffff' },
     { text: '  Goal   : Building robust web apps',    color: '#ffffff' },
     { text: '           & keeping the 90s alive.',    color: '#ffffff' },
   ],
@@ -36,13 +57,7 @@ const COMMANDS: Record<string, Array<{ text: string; color?: string }>> = {
     { text: '│         TECHNICAL SKILLS             │', color: '#55ffff' },
     { text: '└─────────────────────────────────────┘', color: '#55ffff' },
     { text: '' },
-    { text: '  Languages : C++  Java  C  JS  TS  Py', color: '#ffffff' },
-    { text: '  Frontend  : React  Next.js  Tailwind', color: '#ffffff' },
-    { text: '  Mobile    : React Native',              color: '#ffffff' },
-    { text: '  Backend   : Node  Express  PostgreSQL', color: '#ffffff' },
-    { text: '             MongoDB  Drizzle ORM',       color: '#ffffff' },
-    { text: '  Toolchain : Git  Docker  Vercel',       color: '#ffffff' },
-    { text: '             LangChain',                  color: '#ffffff' },
+    ...profile.skills.flatMap(g => wrapSkills(g.label, g.items)),
   ],
   features: [
     { text: '┌─────────────────────────────────────┐', color: '#ff55ff' },

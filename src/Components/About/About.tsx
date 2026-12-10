@@ -4,6 +4,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Window, WindowContent, WindowHeader, Button } from 'react95';
 import Draggable from 'react-draggable';
 import styled, { keyframes, createGlobalStyle } from 'styled-components';
+import { profile } from '@/src/config/profile';
 
 // ─────────────────────────────────────────
 // FONT
@@ -12,31 +13,8 @@ const GlobalStyle = createGlobalStyle`
   @import url('https://fonts.googleapis.com/css2?family=Special+Elite&display=swap');
 `;
 
-// ─────────────────────────────────────────
-// CONTENT — edit freely
-// ─────────────────────────────────────────
-const PARAGRAPHS = [
-  {
-    heading: "Hey, I'm Sudhanshu.",
-    body: `I'm a full-stack developer who genuinely enjoys
-     the craft, not just shipping features, 
-but understanding why something works and making it work better. I built this portfolio because I 
-wanted a space that felt like me: a little retro, a little obsessive about detail, and impossible 
-to mistake for a template.`,
-  },
-  {
-    heading: "Beyond the IDE.",
-    body: `I make music in my free time, mostly lo-fi, Trap and Drill under the alias SYNTHXX. I also write novels when i am bored; long-form fiction 
-    where I get to unfold my imagination. My latest novel is "The Shadow Of Elysium" with over 3K views across it's platform. Though ofcourse, my favourite
-    part of the day is always creating something out of lines of code.`,
-  },
-  {
-    heading: "Why this portfolio exists.",
-    body: `This isn't actually the first portfolio i ever made. I tried a lot of times before this, looked at so many people's portfolios and didn't want
-    mine to just be a replica of everyone else's. I wanted to make something unique, something that lets me be creative. So, this is what my current portfolio
-    looks like. Who knows, i might just change this to something else in the future again.`,
-  },
-];
+// Content lives in src/config/profile.ts
+const PARAGRAPHS = profile.about;
 
 // ─────────────────────────────────────────
 // ANIMATIONS
