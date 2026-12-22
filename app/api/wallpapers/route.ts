@@ -1,21 +1,17 @@
-import { NextResponse } from 'next/server';
-import fs from 'fs';
-import path from 'path';
+import fs from 'node:fs';
+import path from 'node:path';
 
-export async function GET() {
-  const wallpaperDir = path.join(process.cwd(), 'public/images/wallpapers');
-  
-  try {
-    const files = fs.readdirSync(wallpaperDir);
-    const wallpapers = files
-      .filter(file => /\.(jpg|jpeg|png|webp|gif)$/i.test(file))
+// The wallpapers offered in the desktop's Settings window: every picture in
+// public/images/wallpapers. The list is made once, while the site is being built.
+export const dynamic = 'force-static';
+
+export const GET = () =>
+  Response.json(
+    fs
+      .readdirSync(path.join(process.cwd(), 'public/images/wallpapers'))
+      .filter(file => /\.(jpe?g|png|webp|gif)$/i.test(file))
       .map(file => ({
-        name: file.replace(/\.[^/.]+$/, "").replace(/-/g, " "),
-        path: `/images/wallpapers/${file}`
-      }));
-
-    return NextResponse.json(wallpapers);
-  } catch (error) {
-    return NextResponse.json([]);
-  }
-}
+        name: file.replace(/\.[^/.]+$/, '').replace(/-/g, ' '),
+        path: `/images/wallpapers/${file}`,
+      })),
+  );

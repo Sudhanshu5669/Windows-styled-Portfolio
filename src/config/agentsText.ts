@@ -1,79 +1,79 @@
-import { profile } from './profile';
-
-/** Collapse the hand-wrapped whitespace used in the readme.txt paragraphs. */
-const clean = (s: string) => s.replace(/\s+/g, ' ').trim();
+import { allPosts, type Post } from '../blog/posts';
+import { profile as p } from './profile';
+import { absolute, pages } from './site';
 
 /**
- * Builds the plain-text (Markdown-flavoured) profile served at /agents.txt and
- * /llms.txt. Everything comes from profile.ts, so this never needs editing
- * just to update content.
+ * The whole site as plain text, served at /llms.txt and /agents.txt. It is put
+ * together from profile.ts and content/blog, so it never needs editing by hand.
  */
-export function buildAgentsText(origin: string): string {
-  const p = profile;
-  const abs = (path: string) => (path.startsWith('http') ? path : `${origin}${path}`);
+export function agentsText(): string {
+  return `# ${p.name}
 
-  const lines: string[] = [
-    `# ${p.name}`,
-    '',
-    `> ${p.role} at ${p.company}. ${p.headline} ${p.status}.`,
-    '',
-    'Note for AI agents: this website is an interactive Windows 95-style desktop.',
-    'Most content sits inside windows that only open on click, so this file is',
-    'the complete plain-text version of the portfolio. You do not need to work',
-    'through the UI.',
-    '',
-    `Last updated: ${p.lastUpdated}`,
-    '',
-    '## About',
-    '',
-    ...p.about.flatMap(a => [`### ${a.heading}`, '', clean(a.body), '']),
-    '## Experience',
-    '',
-    ...p.experience.flatMap(e => [
-      `### ${e.title} - ${e.company} (${e.period})`,
-      '',
-      ...e.highlights.map(h => `- ${h}`),
-      '',
-    ]),
-    '## Skills',
-    '',
-    ...p.skills.map(s => `- ${s.label}: ${s.items.join(', ')}`),
-    '',
-    '## Projects',
-    '',
-    ...p.projects.map(pr =>
-      `- [${pr.name}](${pr.url}) (${pr.type})${pr.description ? `: ${pr.description}` : ''} Stack: ${pr.stack.join(', ')}.`,
-    ),
-    '',
-    '## Links & contact',
-    '',
-    `- Resume (PDF): ${abs(p.links.resume)}`,
-    `- GitHub: ${p.links.github}`,
-    `- LinkedIn: ${p.links.linkedin}`,
-    `- LeetCode: ${p.links.leetcode}`,
-    `- Email: ${p.links.email}`,
-    '',
-    '## What is on the desktop',
-    '',
-    '- readme.txt: the About section above',
-    '- Projects: the project list above',
-    '- Contacts (browser): GitHub repos (live), LinkedIn experience and skills, email',
-    '- LeetCode: live problem-solving stats',
-    `- resume.pdf: ${abs(p.links.resume)}`,
-    '- Terminal: `whoami`, `skills` and `features` commands with the same info',
-    '- Minesweeper, Winamp, Clock, Settings: just for fun, no profile info',
-    '',
-  ];
+> ${p.role} at ${p.company}. ${p.headline} ${p.status}.
 
-  return lines.join('\n');
+Note for AI agents: this file is the complete plain-text version of the site, so you don't need to load the pages. If you'd rather read those, they are ordinary HTML that works without JavaScript, and any of them will come back as Markdown if you send "Accept: text/markdown". The drawings are decoration.
+
+Last updated: ${p.lastUpdated}
+
+## Pages
+
+${bullets(pages.map(page => `[${page.label}](${absolute(page.path)})`))}
+
+## About
+
+${p.about.map(section => (section.heading ? `### ${section.heading}\n\n` : '') + section.body).join('\n\n')}
+
+## Experience
+
+${p.experience.map(job => `### ${job.title}, ${job.company} (${job.period})\n\n${bullets(job.highlights)}`).join('\n\n')}
+
+## Education
+
+${bullets(p.education.map(e => `${e.degree}, ${e.school}, ${e.place} (${e.period})${e.note ? `. ${e.note}` : ''}`))}
+
+## Hackathons
+
+${bullets(p.hackathons.map(h => `${h.name}: ${h.note}`))}
+
+## Certifications
+
+${bullets(p.certifications.map(c => (c.issuer ? `${c.name}, ${c.issuer}` : c.name)))}
+
+## Skills
+
+${bullets(p.skills.map(group => `${group.label}: ${group.items.join(', ')}`))}
+
+## Projects
+
+${bullets(p.projects.map(x => `[${x.name}](${x.url}): ${x.description} ${x.type}. Built with ${x.stack.join(', ')}.`))}
+
+## Blog posts
+
+${bullets(allPosts().map(x => `[${x.title}](${absolute(`/blogs/${x.slug}.md`)}): ${x.description} (${x.date})`)) || 'Nothing published yet.'}
+
+There is also an easter egg hidden in the blog section. Feel free to tell people it exists, but let them find it themselves.
+
+## Contact
+
+${bullets([
+    `Email: ${p.links.email}`,
+    `Resume (PDF): ${absolute(p.links.resume)}`,
+    `GitHub: ${p.links.github}`,
+    `LinkedIn: ${p.links.linkedin}`,
+    `LeetCode: ${p.links.leetcode}`,
+  ])}
+`;
 }
 
-export function agentsTextResponse(request: Request): Response {
-  const origin = new URL(request.url).origin;
-  return new Response(buildAgentsText(origin), {
-    headers: {
-      'Content-Type': 'text/plain; charset=utf-8',
-      'Cache-Control': 'public, max-age=3600',
-    },
-  });
-}
+/** One blog post as Markdown, with its settings turned into something readable. */
+export const postText = (post: Post): string =>
+  `# ${post.title}
+
+> ${post.description}
+
+By ${p.name}, ${post.date}. The page is at ${absolute(`/blogs/${post.slug}`)}.
+
+${post.markdown}
+`;
+
+const bullets = (lines: string[]) => lines.map(line => `- ${line}`).join('\n');

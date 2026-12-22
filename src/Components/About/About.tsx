@@ -1,20 +1,18 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useRef } from 'react';
 import { Window, WindowContent, WindowHeader, Button } from 'react95';
 import Draggable from 'react-draggable';
-import styled, { keyframes, createGlobalStyle } from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { profile } from '@/src/config/profile';
-
-// ─────────────────────────────────────────
-// FONT
-// ─────────────────────────────────────────
-const GlobalStyle = createGlobalStyle`
-  @import url('https://fonts.googleapis.com/css2?family=Special+Elite&display=swap');
-`;
+import { typewriterFont } from '../Desktop/fonts';
 
 // Content lives in src/config/profile.ts
-const PARAGRAPHS = profile.about;
+const PARAGRAPHS = profile.readme;
+
+const WORD_COUNT = PARAGRAPHS.map(p => `${p.heading} ${p.body}`).join(' ').trim().split(/\s+/).length;
+// Roughly: every line of a paragraph, plus two for its heading and the gap.
+const LINE_COUNT = PARAGRAPHS.reduce((lines, p) => lines + p.body.split('\n').length + 2, 0);
 
 // ─────────────────────────────────────────
 // ANIMATIONS
@@ -162,7 +160,7 @@ const Section = styled.div<{ $delay: number }>`
 `;
 
 const Heading = styled.h2`
-  font-family: 'Special Elite', 'Courier New', monospace;
+  font-family: ${typewriterFont};
   font-size: 15px;
   font-weight: bold;
   color: #000080;
@@ -176,7 +174,7 @@ const Heading = styled.h2`
 `;
 
 const Paragraph = styled.p`
-  font-family: 'Special Elite', 'Courier New', monospace;
+  font-family: ${typewriterFont};
   font-size: 13px;
   color: #1a1a1a;
   line-height: 24px; /* exactly one ruled line */
@@ -224,28 +222,11 @@ interface AboutProps { onClose: () => void; }
 export default function About({ onClose }: AboutProps) {
   const nodeRef  = useRef<HTMLDivElement>(null);
   const paperRef = useRef<HTMLDivElement>(null);
-  const [wordCount, setWordCount] = useState(0);
-  const [lineCount, setLineCount] = useState(0);
-
-  // Compute word / line count from content
-  useEffect(() => {
-    const allText = PARAGRAPHS.map(p => `${p.heading} ${p.body}`).join(' ');
-    const words   = allText.trim().split(/\s+/).length;
-    setWordCount(words);
-
-    // Rough line count: each paragraph body split by newlines + heading
-    const lines = PARAGRAPHS.reduce((acc, p) => {
-      return acc + p.body.split('\n').length + 2; // +2 for heading + gap
-    }, 0);
-    setLineCount(lines);
-  }, []);
-
   // Generate line numbers up to some max
   const MAX_LINES = 40;
 
   return (
     <>
-      <GlobalStyle />
       <Draggable nodeRef={nodeRef} handle=".about-drag" bounds="parent">
         <Window
           ref={nodeRef}
@@ -322,8 +303,8 @@ export default function About({ onClose }: AboutProps) {
             {/* ── STATUS BAR ── */}
             <StatusBar>
               <StatusCell style={{ flex: 1 }}>readme.txt</StatusCell>
-              <StatusCell>{wordCount} words</StatusCell>
-              <StatusCell>Ln {lineCount}</StatusCell>
+              <StatusCell>{WORD_COUNT} words</StatusCell>
+              <StatusCell>Ln {LINE_COUNT}</StatusCell>
               <StatusCell>ANSI</StatusCell>
             </StatusBar>
 

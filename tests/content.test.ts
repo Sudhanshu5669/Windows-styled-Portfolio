@@ -1,0 +1,61 @@
+import fs from 'node:fs';
+import { describe, expect, test } from 'vitest';
+import { allPosts } from '../src/blog/posts';
+import { agentsText, postText } from '../src/config/agentsText';
+import { profile } from '../src/config/profile';
+import { pages } from '../src/config/site';
+import type { SceneName } from '../src/plate/figures';
+import { CAPTIONS } from '../src/site/scenes';
+
+const inPublic = (path: string) => fs.existsSync(`public${path}`);
+
+describe('links to our own pages and files work', () => {
+  const known = new Set<string>([
+    ...pages.map(page => page.path), ...allPosts().map(post => `/blogs/${post.slug}`), '/windows', '/llms.txt',
+  ]);
+
+  test('the resume is there', () => {
+    expect(inPublic(profile.links.resume)).toBe(true);
+  });
+
+  test.each(allPosts().map(post => [post.slug, post]))('in %s', (_, post) => {
+    const links = [...post.markdown.matchAll(/\]\((\/[^)\s#]*)/g)].map(match => match[1]);
+    expect(links.filter(link => !known.has(link) && !inPublic(link))).toEqual([]);
+  });
+});
+
+test.each(Object.keys(CAPTIONS) as SceneName[])('%s has a link preview of the right size', figure => {
+  const png = fs.readFileSync(`public/og/${figure}.png`);
+  expect([png.readUInt32BE(16), png.readUInt32BE(20)]).toEqual([1200, 630]);
+});
+
+describe('/llms.txt', () => {
+  const text = agentsText();
+
+  test('has everything in it', () => {
+    const expected = [
+      profile.name, profile.role, profile.company, profile.links.email,
+      ...profile.about.map(section => section.body),
+      ...profile.experience.flatMap(job => [job.title, job.period, ...job.highlights]),
+      ...profile.education.flatMap(study => [study.degree, study.school]),
+      ...profile.hackathons.map(event => event.name),
+      ...profile.certifications.map(item => item.name),
+      ...profile.skills.flatMap(group => group.items),
+      ...profile.projects.flatMap(project => [project.name, project.url]),
+      ...allPosts().map(post => post.title),
+    ];
+    expect(expected.filter(item => !text.includes(item))).toEqual([]);
+  });
+
+  test('has nothing broken in it', () => {
+    expect(text).not.toMatch(/undefined|NaN|\[object/);
+  });
+
+  test('keeps the easter egg a secret', () => {
+    expect(text).not.toContain('/windows');
+  });
+
+  test('posts come with their own text', () => {
+    for (const post of allPosts()) expect(postText(post)).toContain(post.markdown);
+  });
+});

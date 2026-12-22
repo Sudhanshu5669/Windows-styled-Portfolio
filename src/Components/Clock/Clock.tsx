@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
+import { useSyncExternalStore } from 'react';
 import styled from 'styled-components';
 import { Panel } from 'react95';
 
@@ -16,30 +16,18 @@ const StyledClock = styled(Panel)`
   min-width: 80px;
 `;
 
-const Clock = () => {
-  const [time, setTime] = useState(new Date());
-
-  useEffect(() => {
-    const timer = setInterval(() => {
-      setTime(new Date());
-    }, 1000); // Updates every second, though usually displayed as HH:mm
-
-    return () => clearInterval(timer);
-  }, []);
-
-  const formatTime = (date: Date) => {
-    return date.toLocaleTimeString([], { 
-      hour: '2-digit', 
-      minute: '2-digit',
-      hour12: true 
-    }).toUpperCase();
-  };
-
-  return (
-    <StyledClock variant='well'>
-      {formatTime(time)}
-    </StyledClock>
-  );
+const everySecond = (tick: () => void) => {
+  const timer = setInterval(tick, 1000);
+  return () => clearInterval(timer);
 };
 
-export default Clock;
+const timeNow = () =>
+  new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true }).toUpperCase();
+
+// The server doesn't know the visitor's time, so it leaves the clock empty.
+const timeOnServer = () => '';
+
+export default function Clock() {
+  const time = useSyncExternalStore(everySecond, timeNow, timeOnServer);
+  return <StyledClock variant='well'>{time}</StyledClock>;
+}

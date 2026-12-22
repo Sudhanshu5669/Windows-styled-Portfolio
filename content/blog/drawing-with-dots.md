@@ -1,0 +1,51 @@
+---
+title: Drawing with 16,000 dots
+date: 2026-12-22
+description: How the drawings on this site work, and why there is no 3D library behind them.
+figure: cave
+---
+
+Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 9,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next.
+
+There is no 3D library involved. It's plain WebGL2 and some shader code, because a portfolio shouldn't make your phone warm.
+
+## Ink and chalk
+
+Engravers have been shading with dots for centuries. You don't need grey to make a shadow, only more ink. Big dots read as dark and small dots read as light.
+
+That's fine on paper. On a blackboard it's backwards, because chalk can only add light. So the dark theme is not the light theme with its colours swapped. Every dot works out its size again:
+
+```glsl
+// On paper, mark the shadows.
+float ink = mix(1.0, 0.14, pow(light, 0.8));
+// On a blackboard, mark the light.
+float chalk = mix(0.10, 1.0, light * light);
+
+float size = mix(ink, chalk, dark);
+```
+
+## Leaving JavaScript out of it
+
+Each dot is 16 bytes: where it belongs, which way its surface faces, and what it's part of. That gets sent to the graphics card once.
+
+From then on the card does the work. For every frame it figures out where each dot should be, pulls the dot there with a small spring, and writes the answer back into its own memory. This is called transform feedback. JavaScript only sends a few numbers, like the time and where your cursor is. On my laptop that costs about a fifth of a millisecond per frame, and drawing the result takes the graphics card a little over one.
+
+## Nobody draws the shadow
+
+On the projects page a solid turns in front of a fire and its shadow moves across the wall of a cave. I never draw that shadow. Every dot on the wall looks back towards the fire and checks whether the solid is in the way. If it is, the dot goes dark.
+
+I think Plato would have had something to say about it.
+
+## Staying out of the way
+
+The words come first. Dots shrink to nothing before they touch a line of text, the way an engraver leaves room for the title.
+
+When you scroll down a page on a wide screen, they leave the picture altogether and go and stand in the margins as five solids. Those are Plato again. He thought everything was made of them: earth, air, water, fire, and one for the heavens. On the projects page, each project gets its own.
+
+They don't do that here, because this is a page for reading.
+
+## Knowing when to stop
+
+The cheapest frame is the one you don't draw. Everything stops when the drawing is out of sight or you switch to another tab. If frames start taking too long, it draws fewer pixels instead of fewer frames. And if you've asked your device for less motion, you get a single still picture and nothing runs at all.
+
+The code is [on GitHub](https://github.com/Sudhanshu5669/Windows-styled-Portfolio), in a folder called `plate`.

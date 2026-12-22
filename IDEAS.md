@@ -2,7 +2,9 @@
 
 ## 1. `agents.txt`: a plain-text profile for AI agents ✅ Done
 
-Implemented: `/agents.txt` and `/llms.txt` are generated from `src/config/profile.ts` (see `src/config/agentsText.ts`). The layout adds a `<link rel="alternate">` and a hidden hint pointing to it.
+Implemented: `/agents.txt` and `/llms.txt` are generated from `src/config/profile.ts` and the blog (see `src/config/agentsText.ts`). Agents hear about it from a response header, a `<link rel="alternate">`, the first lines of every page and `robots.txt`, and every page is also available as Markdown.
+
+The desktop described below has since become an easter egg, and the pages that replaced it are plain HTML. So the problem is solved twice over.
 
 **Problem:** The portfolio looks like a Windows desktop. It has draggable windows, a start menu, a terminal and apps that only open on click. That works well for people, but an AI agent (ChatGPT, Claude, Perplexity, a recruiter's screening bot, etc.) that visits the site mostly sees icons and an empty desktop. Most of the real content sits behind clicks or client-side JavaScript, so the agent can't find it, gets confused, or misreads who I am.
 
@@ -35,7 +37,7 @@ Implemented: `/agents.txt` and `/llms.txt` are generated from `src/config/profil
 **Problem:** Content was hardcoded across many components (About, Projects, Contacts, Terminal, LeetCode), often duplicated. One update meant hunting through 500-line files.
 
 **Step 1 ✅ Done: single source of truth.** Everything about me now lives in `src/config/profile.ts`. The update flow is:
-1. Edit `profile.ts` (from your PC, or straight on github.com, even from a phone)
+1. Edit `profile.ts` (from your PC, or straight on github.com, even from a phone). Blog posts are files in `content/blog`
 2. Bump `lastUpdated`
 3. Commit & push, and the host (e.g. Vercel connected to the GitHub repo) redeploys automatically
 

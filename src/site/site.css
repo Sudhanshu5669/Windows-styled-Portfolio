@@ -1,0 +1,546 @@
+@import "tailwindcss";
+
+/* Colours. Greys and one accent. Six-digit hex only: the drawing reads --ink and --accent from here.
+
+   Greek vases were painted with two colours, black and the orange of the clay. By day the
+   figures are black. After dark it is the other way round, as on the later red-figure vases. */
+:root {
+  --paper: #fafafa;
+  --ink: #171717;
+  --soft: #5c5c5c;
+  --rule: #d4d4d4;
+  --accent: #bf4400;
+}
+
+/* Dark is for screens. Printed pages are always light, whatever the theme. */
+@media screen {
+  :root[data-theme="dark"] {
+    --paper: #101010;
+    --ink: #ededed;
+    --soft: #a1a1a1;
+    --rule: #333333;
+    --accent: #ff8b45;
+  }
+}
+
+/* A script in the page's head sets data-theme, so without JavaScript it is missing.
+   Those visitors still get the colours their system asks for. */
+@media screen and (prefers-color-scheme: dark) {
+  :root:not([data-theme]) {
+    --paper: #101010;
+    --ink: #ededed;
+    --soft: #a1a1a1;
+    --rule: #333333;
+    --accent: #ff8b45;
+  }
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-ink: var(--ink);
+  --color-soft: var(--soft);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+/* Shape rule: controls are round, like the dots. Frames around content are square.
+   Stacking: the drawing's canvas -1, the page 0, the title over the drawing 1, the menu 10,
+   skip links 20. */
+
+/* Everything here is scoped to .site, because the old desktop shares the document
+   root and has to keep looking the way it did. */
+@layer base {
+  :root:has(.site) {
+    scroll-padding-top: 5.5rem; /* keeps whatever has the focus out from under the menu */
+    background: var(--paper);
+    color-scheme: light;
+  }
+  @media screen {
+    :root[data-theme="dark"]:has(.site) {
+      color-scheme: dark;
+    }
+  }
+
+  .site {
+    --column: 45rem; /* from rail to rail */
+    --pad: 1.25rem; /* from rail to text */
+    --dots: radial-gradient(circle, var(--rule) 1px, transparent 1.6px);
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    overflow-x: clip; /* the drawing is as wide as the window, scrollbar included */
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--font-ysabeau), ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.25rem;
+    line-height: 1.5;
+    font-variant-numeric: lining-nums; /* its default zero looks like an o */
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.35s, color 0.35s;
+  }
+  .site :focus-visible {
+    outline: 3px dotted var(--accent);
+    outline-offset: 4px;
+  }
+  .site ::selection {
+    background: var(--accent);
+    color: var(--paper);
+  }
+  .site h1 {
+    font-size: clamp(2.375rem, 1.6rem + 3.6vw, 4rem);
+    font-weight: 500;
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+  .site h2 {
+    font-size: 1.875rem;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -0.01em;
+    text-wrap: balance;
+  }
+  .site :is(p, dd) {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* The menu floats at the top of the window. */
+  .bar {
+    position: sticky;
+    top: 0.75rem;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    margin-top: 0.75rem;
+    pointer-events: none;
+  }
+  /* The page fades out behind it. */
+  .bar::before {
+    content: "";
+    position: absolute;
+    inset: -0.75rem 0 -1.5rem;
+    z-index: -1;
+    background: var(--paper);
+    mask-image: linear-gradient(#000 60%, transparent);
+    transition: background-color 0.35s;
+  }
+  .pill {
+    display: flex;
+    width: min(100% - 1rem, 24rem); /* on a phone, as wide as it can be */
+    padding: 0.25rem;
+    border: 1px solid var(--rule);
+    border-radius: 999px;
+    background: var(--paper);
+    font-size: clamp(1rem, 5vw, 1.125rem);
+    pointer-events: auto;
+    transition: background-color 0.35s, border-color 0.35s;
+  }
+  .pill nav {
+    display: flex;
+    flex: 1;
+  }
+  .nav-link {
+    display: flex;
+    flex: auto;
+    align-items: center;
+    justify-content: center;
+    height: 2.75rem;
+    padding-inline: 0.25rem;
+    border-radius: 999px;
+    color: var(--soft);
+    transition: background-color 0.2s, color 0.2s;
+  }
+  .nav-link:hover {
+    color: var(--ink);
+  }
+  .nav-link[aria-current] {
+    background: color-mix(in oklab, var(--ink) 9%, var(--paper));
+    color: var(--ink);
+  }
+
+  /* Everything to read is in one column in the middle, in this order. */
+  .column {
+    display: flex;
+    flex-direction: column;
+    width: min(100%, var(--column));
+    margin-inline: auto;
+    padding-inline: var(--pad);
+  }
+  main.column {
+    flex: 1;
+    padding-top: clamp(1.75rem, 5vw, 3rem);
+  }
+  .intro {
+    order: 1;
+  }
+  .intro > p {
+    text-wrap: balance;
+  }
+  .plate {
+    order: 2;
+  }
+  .body {
+    order: 3;
+  }
+
+  /* A dotted line across the column. Where the rails are visible, it meets them. */
+  .section {
+    position: relative;
+    margin-top: 3.5rem;
+    padding-block: 2.75rem 0;
+  }
+  .section::before {
+    content: "";
+    position: absolute;
+    inset: -5px calc(-1 * var(--pad)) auto;
+    height: 10px;
+    background: var(--dots) 50% 50% / 8px 8px repeat-x;
+  }
+  footer .section {
+    padding-bottom: 1.5rem;
+  }
+
+  .plate {
+    --beside: 0; /* tells the drawing whether there is a title in its corner */
+    margin-top: 1rem;
+  }
+  .stage {
+    position: relative;
+    width: 100vw;
+    height: min(82vw, 28rem, 85svh);
+    margin-inline: calc(50% - 50vw);
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: pan-y;
+  }
+  .stage canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    animation: appear 0.6s;
+  }
+  .plate figcaption {
+    display: grid;
+    gap: 0.25rem 2.5rem;
+    padding-top: 0.75rem;
+    color: var(--soft);
+    font-size: 1.0625rem;
+    line-height: 1.4;
+  }
+  .plate figcaption > * {
+    text-wrap: balance;
+  }
+  .plate figcaption strong {
+    color: var(--ink);
+    font-weight: 600;
+  }
+  .plate-note {
+    min-height: 1.4em; /* so nothing jumps when it appears */
+    color: var(--accent);
+    font-variant-numeric: lining-nums tabular-nums;
+  }
+
+  /* An invisible link laid over whatever is floating down the river. */
+  .afloat {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 64px;
+    height: 64px;
+    border-radius: 50%;
+    pointer-events: none;
+  }
+  .afloat[data-shown="true"] {
+    pointer-events: auto;
+  }
+
+  /* The rails. */
+  @media (min-width: 48rem) {
+    .site {
+      --pad: 1.5rem;
+      font-size: 1.3125rem;
+    }
+    .site::before {
+      content: "";
+      position: absolute;
+      inset: 0 calc(50% - var(--column) / 2 - 4px);
+      z-index: -1;
+      background: var(--dots) 0 0 / 8px 8px repeat-y, var(--dots) 100% 0 / 8px 8px repeat-y;
+    }
+    .section::before {
+      inset-inline: calc(-1 * var(--pad) - 5px);
+      background:
+        radial-gradient(closest-side, var(--accent) 75%, transparent) 0 50% / 10px 10px no-repeat,
+        radial-gradient(closest-side, var(--accent) 75%, transparent) 100% 50% / 10px 10px no-repeat,
+        var(--dots) 50% 50% / 8px 8px repeat-x;
+    }
+    .pill {
+      width: auto;
+    }
+    .nav-link {
+      padding-inline: 1.125rem;
+    }
+    .plate figcaption {
+      grid-template-columns: 1fr minmax(0, 13rem);
+    }
+    .plate-note {
+      min-height: 0;
+      text-align: right;
+    }
+  }
+
+  /* Room beside the title: the drawing moves up next to it. */
+  @media (min-width: 64rem) {
+    .intro {
+      position: relative;
+      z-index: 1;
+      width: fit-content;
+    }
+    .intro > p {
+      max-width: 29rem;
+    }
+    .intro:has(.button) > p {
+      max-width: 24rem;
+    }
+    .plate {
+      --beside: 1;
+      margin-top: -7rem;
+    }
+    .stage {
+      height: 28rem;
+    }
+    .plate[data-passing="true"] {
+      margin-top: -6rem;
+    }
+    .plate[data-figure="ship"]:not([data-passing="true"]) {
+      margin-top: -9rem;
+    }
+    .plate[data-figure="ship"]:not([data-passing="true"]) .stage {
+      height: clamp(23rem, 100svh - 21.5rem, 38rem);
+    }
+  }
+
+  /* Room in the margins: the canvas goes behind the whole page. */
+  @media (min-width: 70rem) and (prefers-reduced-motion: no-preference) {
+    .stage canvas {
+      position: fixed;
+      width: 100vw;
+      height: 100lvh;
+    }
+  }
+
+  /* Without WebGL2 or JavaScript there is no drawing, so don't leave a hole for it. */
+  :root:is([data-plate="off"], :not([data-theme])) .plate {
+    display: none;
+  }
+
+  .theme-switch {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: color 0.2s;
+  }
+  .theme-switch:hover {
+    color: var(--accent);
+  }
+  .theme-switch svg {
+    transition: transform 0.6s cubic-bezier(0.3, 1.4, 0.5, 1);
+  }
+  [data-theme="dark"] .theme-switch svg {
+    transform: rotate(180deg);
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    height: 3rem;
+    padding-inline: 1.375rem;
+    border: 1px solid var(--ink);
+    border-radius: 999px;
+    font-weight: 600;
+    white-space: nowrap;
+    transition: background-color 0.2s, border-color 0.2s, color 0.2s;
+  }
+  .button-small {
+    gap: 0.5rem;
+    height: 2.75rem;
+    padding-inline: 1rem;
+    border-color: var(--rule);
+    background: var(--paper);
+    font-size: 1.125rem;
+    font-weight: 500;
+  }
+  .button:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .button:active {
+    transform: translateY(1px);
+  }
+  .button-solid {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .button-solid:hover {
+    background: var(--accent);
+    color: var(--paper);
+  }
+
+  .link,
+  .prose a {
+    text-decoration: underline;
+    text-decoration-color: var(--accent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.2em;
+    transition: color 0.2s;
+  }
+  .link:hover,
+  .prose a:hover {
+    color: var(--accent);
+  }
+
+  /* A project. The whole card can be clicked. */
+  .card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    padding: 1.25rem;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    transition: border-color 0.2s;
+  }
+  .card:hover {
+    border-color: var(--accent);
+  }
+  .card-link {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    transition: color 0.2s;
+  }
+  .card-link::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+  }
+  .card:hover .card-link {
+    color: var(--accent);
+  }
+
+  /* Links for keyboards, screen readers and AI agents. Seen only when focused. */
+  .skip {
+    position: absolute;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 20;
+    padding: 0.5rem 1.25rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .skip:not(:focus) {
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* Blog posts, straight from Markdown. */
+  .prose > * + * {
+    margin-top: 1.25rem;
+  }
+  .prose :is(em, i, cite) {
+    font-family: var(--font-ysabeau-italic), var(--font-ysabeau), sans-serif;
+  }
+  .prose > h2 {
+    margin-top: 2.75rem;
+  }
+  .prose :is(ul, ol) {
+    padding-left: 1.25rem;
+    list-style: disc;
+  }
+  .prose ol {
+    list-style: decimal;
+  }
+  .prose li::marker {
+    color: var(--accent);
+  }
+  .prose blockquote {
+    padding-left: 1.25rem;
+    border-left: 2px solid var(--accent);
+    color: var(--soft);
+  }
+  .prose img {
+    height: auto;
+  }
+  .prose code {
+    font-family: var(--font-mono);
+    font-size: 0.8em;
+  }
+  .prose pre {
+    padding: 1rem 1.25rem;
+    overflow-x: auto;
+    background: color-mix(in oklab, var(--ink) 6%, var(--paper));
+    line-height: 1.6;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Set after the first click on a link (see Plate). Shows that the page changed. */
+  [data-moved] :is(.intro, .body, .plate figcaption) {
+    animation: arrive 0.5s cubic-bezier(0.2, 0.8, 0.3, 1) backwards;
+  }
+  [data-moved] .body {
+    animation-delay: 0.07s;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site *,
+  .site {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media print {
+  /* Or a page printed from the dark theme could be caught halfway through its fade to light. */
+  .site *,
+  .site {
+    transition: none !important;
+  }
+  .site :is(.plate, header, footer, .button),
+  .site::before {
+    display: none;
+  }
+  .site .section {
+    margin-top: 0.5rem;
+  }
+  .site :is(h2, h3) {
+    break-after: avoid;
+  }
+  .site :is(li, pre, .card) {
+    break-inside: avoid;
+  }
+}
+
+@keyframes appear {
+  from { opacity: 0; }
+}
+@keyframes arrive {
+  from { opacity: 0; transform: translateY(10px); }
+}

@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import Image from 'next/image';
+import React, { useState, useEffect, useRef } from 'react';
 import { Window, WindowContent, WindowHeader, Button } from 'react95';
 import Draggable from 'react-draggable';
 import styled from 'styled-components';
@@ -117,6 +118,43 @@ const getNumberColor = (num: number) => {
   return colors[num] || 'black';
 };
 
+const emptyBoard = (): CellData[][] =>
+  Array.from({ length: ROWS }, (_, row) =>
+    Array.from({ length: COLS }, (_, col) => ({
+      row, col, isMine: false, isRevealed: false, isFlagged: false, neighborMines: 0,
+    })),
+  );
+
+// Plant mines (ensuring first click is safe)
+function plantMines(board: CellData[][], firstRow: number, firstCol: number) {
+  let minesPlaced = 0;
+  while (minesPlaced < TOTAL_MINES) {
+    const r = Math.floor(Math.random() * ROWS);
+    const c = Math.floor(Math.random() * COLS);
+    if (!board[r][c].isMine && !(r === firstRow && c === firstCol)) {
+      board[r][c].isMine = true;
+      minesPlaced++;
+    }
+  }
+
+  // Calculate neighbors
+  for (const cell of board.flat()) {
+    if (cell.isMine) continue;
+    for (let i = -1; i <= 1; i++) {
+      for (let j = -1; j <= 1; j++) {
+        if (board[cell.row + i]?.[cell.col + j]?.isMine) cell.neighborMines++;
+      }
+    }
+  }
+}
+
+const FACES = {
+  idle: '/images/mine_smiley.png',
+  playing: '/images/mine_smiley.png',
+  won: '/images/mine_smug.png',
+  lost: '/images/mine_dead.png',
+};
+
 interface MinesweeperProps {
   onClose: () => void;
 }
@@ -124,7 +162,7 @@ interface MinesweeperProps {
 export default function Minesweeper({ onClose }: MinesweeperProps) {
   const nodeRef = useRef(null);
   
-  const [board, setBoard] = useState<CellData[][]>([]);
+  const [board, setBoard] = useState(emptyBoard);
   const [status, setStatus] = useState<'idle' | 'playing' | 'won' | 'lost'>('idle');
   const [minesLeft, setMinesLeft] = useState(TOTAL_MINES);
   const [time, setTime] = useState(0);
@@ -138,71 +176,22 @@ export default function Minesweeper({ onClose }: MinesweeperProps) {
     return () => clearInterval(timer);
   }, [status]);
 
-  // Initialize empty board
-  const createEmptyBoard = useCallback(() => {
-    const newBoard: CellData[][] = [];
-    for (let r = 0; r < ROWS; r++) {
-      const row: CellData[] = [];
-      for (let c = 0; c < COLS; c++) {
-        row.push({ row: r, col: c, isMine: false, isRevealed: false, isFlagged: false, neighborMines: 0 });
-      }
-      newBoard.push(row);
-    }
-    return newBoard;
-  }, []);
-
-  // Plant mines (ensuring first click is safe)
-  const initializeGame = (firstRow: number, firstCol: number, currentBoard: CellData[][]) => {
-    let minesPlaced = 0;
-    while (minesPlaced < TOTAL_MINES) {
-      const r = Math.floor(Math.random() * ROWS);
-      const c = Math.floor(Math.random() * COLS);
-      if (!currentBoard[r][c].isMine && !(r === firstRow && c === firstCol)) {
-        currentBoard[r][c].isMine = true;
-        minesPlaced++;
-      }
-    }
-
-    // Calculate neighbors
-    for (let r = 0; r < ROWS; r++) {
-      for (let c = 0; c < COLS; c++) {
-        if (!currentBoard[r][c].isMine) {
-          let count = 0;
-          for (let i = -1; i <= 1; i++) {
-            for (let j = -1; j <= 1; j++) {
-              if (r + i >= 0 && r + i < ROWS && c + j >= 0 && c + j < COLS) {
-                if (currentBoard[r + i][c + j].isMine) count++;
-              }
-            }
-          }
-          currentBoard[r][c].neighborMines = count;
-        }
-      }
-    }
-    return currentBoard;
-  };
-
   const resetGame = () => {
-    setBoard(createEmptyBoard());
+    setBoard(emptyBoard());
     setStatus('idle');
     setMinesLeft(TOTAL_MINES);
     setTime(0);
   };
 
-  // Run once on mount
-  useEffect(() => {
-    resetGame();
-  }, [createEmptyBoard]);
-
   // Handle Left Click
   const handleCellClick = (r: number, c: number) => {
     if (status === 'won' || status === 'lost' || board[r][c].isFlagged || board[r][c].isRevealed) return;
 
-    let currentBoard = [...board.map(row => [...row])];
+    const currentBoard = [...board.map(row => [...row])];
 
     if (status === 'idle') {
       setStatus('playing');
-      currentBoard = initializeGame(r, c, currentBoard);
+      plantMines(currentBoard, r, c);
     }
 
     if (currentBoard[r][c].isMine) {
@@ -268,18 +257,11 @@ export default function Minesweeper({ onClose }: MinesweeperProps) {
     setBoard(newBoard);
   };
 
-  const getSmiley = () => {
-    if (status === 'lost') return <img src={'images/mine_dead.png'}/>;
-    if (status === 'won') return <img src={'images/mine_smug.png'}/>;
-    return <img src={'images/mine_smiley.png'}/>;
-  };
-
   return (
     <Draggable nodeRef={nodeRef} handle=".window-header" bounds="parent">
       <Window ref={nodeRef} style={{ width: 'auto', position: 'absolute', top: '15%', left: '40%', zIndex: 100 }}>
         <WindowHeader className="window-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <img src={'images/minesweeper.svg'} alt='Minesweeper' width={20} 
-          height={20}/>
+          <Image src="/images/minesweeper.png" alt="" width={20} height={20} />
           <span>Minesweeper</span>
           <Button onClick={onClose}><span style={{ fontWeight: 'bold' }}>x</span></Button>
         </WindowHeader>
@@ -291,7 +273,7 @@ export default function Minesweeper({ onClose }: MinesweeperProps) {
             <TopPanel>
               <DigitalDisplay>{minesLeft.toString().padStart(3, '0')}</DigitalDisplay>
               <SmileyBtn onClick={resetGame}>
-                {getSmiley()}
+                <Image src={FACES[status]} alt="New game" width={26} height={26} />
               </SmileyBtn>
               <DigitalDisplay>{time.toString().padStart(3, '0')}</DigitalDisplay>
             </TopPanel>
@@ -311,7 +293,7 @@ export default function Minesweeper({ onClose }: MinesweeperProps) {
                       >
                         {/* Note: Flags and Bombs will render based on the user's OS emoji style. */}
                         {!cell.isRevealed && cell.isFlagged && <span style={{ fontSize: '12px' }}>🚩</span>}
-                        {cell.isRevealed && cell.isMine && !cell.isFlagged && <span style={{ fontSize: '12px' }}><img src={'images/minesweeper.svg'}></img></span>}
+                        {cell.isRevealed && cell.isMine && !cell.isFlagged && <Image src="/images/minesweeper.png" alt="Mine" width={18} height={18} />}
                         {cell.isRevealed && !cell.isMine && cell.neighborMines > 0 && (
                           <span style={{ color: getNumberColor(cell.neighborMines) }}>
                             {cell.neighborMines}

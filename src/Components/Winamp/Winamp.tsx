@@ -340,7 +340,7 @@ export default function Winamp({ onClose }: { onClose: () => void }) {
     setIsPlaying(true);
   };
 
-  // Sync state
+  // Carry on playing when the track changes
   useEffect(() => {
     if (audioRef.current) {
       audioRef.current.volume = volume;
@@ -348,6 +348,8 @@ export default function Winamp({ onClose }: { onClose: () => void }) {
         audioRef.current.play().catch(() => setIsPlaying(false));
       }
     }
+    // The play button and the volume slider look after themselves.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentTrack]);
 
   const handleTimeUpdate = () => {

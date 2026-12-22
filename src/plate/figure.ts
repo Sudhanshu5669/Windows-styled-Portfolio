@@ -1,0 +1,58 @@
+import type { Stipple } from './stipple';
+
+/** What the engine tells a figure on every frame. */
+export interface Moment {
+  /** Seconds the drawing has been watched. Stops while the tab is hidden. */
+  time: number;
+  dt: number;
+  /** Pointer in the drawing's own units, or null when it is elsewhere. */
+  pointer: { x: number; y: number } | null;
+  /** True while the visitor is pressing on the drawing. */
+  pressed: boolean;
+  /** True when there is a title in the top left corner of the drawing's box. */
+  beside: boolean;
+  /** How far down the page the visitor is, in the drawing's units. */
+  scrolled: number;
+  /** Half the width of the canvas, and of the column of text in the middle of it. */
+  half: number;
+  column: number;
+}
+
+export interface Camera {
+  yaw: number;
+  pitch: number;
+  /** Point the camera looks at. */
+  at: readonly [number, number, number];
+  /** Half-width and half-height that must stay in frame. */
+  fit: readonly [number, number];
+  /** Moves the picture right and down in its box, in the drawing's units. */
+  shift?: readonly [number, number];
+}
+
+export interface Figure {
+  /**
+   * GLSL that defines `Mark place(float t)`: where this dot is at time t.
+   * See shaders.ts for the inputs it can read.
+   */
+  glsl: string;
+  /** Lay out every dot. Must use exactly `s.count` of them. */
+  build(s: Stipple): void;
+  camera: Camera;
+  /** What is different when the drawing sits beside a title. */
+  beside?: Partial<Camera>;
+  /** Draws on the whole canvas and stays put while the page scrolls. */
+  everywhere?: boolean;
+  /** More numbers for the shader, four at a time (read as `u_data`). The faces of a solid, for example. */
+  data?: Float32Array;
+  /** Per-frame numbers for the shader, written into `out` (read as `live`). */
+  live?(m: Moment, out: Float32Array): void;
+  /** Something in the drawing that a real DOM element should sit on top of. */
+  anchor?(time: number): Anchor;
+}
+
+export interface Anchor {
+  p: readonly [number, number, number];
+  /** Half-width in world units. */
+  size: number;
+  shown: boolean;
+}

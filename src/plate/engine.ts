@@ -1,0 +1,596 @@
+// Runs one drawing at a time on one canvas.
+//
+// The canvas can be larger than the drawing. On a wide screen it lies behind the
+// whole page: the drawing sits in its own box (the stage), scrolls with it, and
+// the dots are free to leave for the margins. They never cross any text.
+//
+// Per frame: one transform-feedback pass that moves the dots, then two draw
+// calls (invisible discs that hide what is behind a surface, then the dots).
+// It allocates next to nothing while it runs, and only runs while it can be seen.
+
+import type { Camera, Figure, Moment } from './figure';
+import { figureFor, type FigureName } from './figures';
+import { DRAW_FRAGMENT, DRAW_VERTEX, MAX_TEXT, moveShader, NO_FRAGMENT } from './shaders';
+import { STRIDE, Stipple } from './stipple';
+
+const STATE_BYTES = 32; // position + strength, velocity + accent
+const CAMERA_DISTANCE = 4.2;
+/** Skip a frame rather than run faster than this. Saves battery at 120 Hz. */
+const MIN_FRAME_MS = 10.5;
+const SLOW_FRAME_MS = 21;
+/** Where a drawing is frozen for visitors who prefer reduced motion. */
+const STILL_TIME = 21;
+/** Seconds between looks at where the text is. */
+const LOOK = 0.5;
+/** Enough for a sharp picture on any laptop. Larger screens get a slightly softer one instead of a slower one. */
+const MAX_PIXELS = 8e6;
+
+type Rgb = readonly [number, number, number];
+
+export interface Palette {
+  ink: Rgb;
+  accent: Rgb;
+  dark: boolean;
+}
+
+/** An element, or a range of text when its box is much larger than the words in it. */
+type Block = Pick<Element, 'getBoundingClientRect'>;
+
+export interface EngineOptions {
+  /** The box the drawing is composed for. */
+  stage: HTMLElement;
+  /** Whether that box has a title in its top left corner. Asked again when the canvas changes size. */
+  beside(): boolean;
+  /** The column of text. Drawings that fill the whole page stay out of it. */
+  column: HTMLElement;
+  /** Everything the dots have to keep clear of. */
+  text(): Block[];
+  dots: number;
+  maxPixelRatio: number;
+  still: boolean;
+  palette: Palette;
+  /** Called while a figure has an anchor: centre and radius in CSS pixels, within the stage. */
+  onAnchor?(x: number, y: number, radius: number, shown: boolean): void;
+}
+
+export interface Engine {
+  show(name: FigureName, variant?: number): void;
+  /** Get another drawing ready so switching to it later costs nothing. */
+  prepare(name: FigureName, variant?: number): void;
+  setPalette(palette: Palette): void;
+  setStill(still: boolean): void;
+  /** Seconds the drawing has been watched. */
+  readonly time: number;
+  destroy(): void;
+}
+
+interface Program {
+  handle: WebGLProgram;
+  at(name: string): WebGLUniformLocation | null;
+  ready(): boolean;
+}
+
+interface Loaded {
+  figure: Figure;
+  beside: Camera;
+  move: Program;
+  layout: [WebGLVertexArrayObject, WebGLVertexArrayObject];
+}
+
+interface Request {
+  name: FigureName;
+  variant: number;
+}
+
+/** Returns null when WebGL2 is unavailable, so the page can do without. */
+export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions): Engine | null {
+  const gl = canvas.getContext('webgl2', {
+    alpha: true,
+    antialias: false,
+    depth: true,
+    stencil: false,
+    powerPreference: 'low-power',
+    premultipliedAlpha: true,
+  });
+  if (!gl) return null;
+
+  const { dots } = options;
+  const parallel = gl.getExtension('KHR_parallel_shader_compile');
+
+  // --- GPU resources. Rebuilt from scratch if the browser drops the context. ---
+
+  let state: [WebGLBuffer, WebGLBuffer];
+  let feedback: [WebGLTransformFeedback, WebGLTransformFeedback];
+  let random: WebGLBuffer;
+  let draw: Program;
+  let programs = new Map<string, Program>();
+  let loaded = new Map<string, Loaded>();
+
+  function compile(vertex: string, fragment: string, outputs?: string[]): Program {
+    const g = gl!;
+    const handle = g.createProgram();
+    for (const [type, source] of [[g.VERTEX_SHADER, vertex], [g.FRAGMENT_SHADER, fragment]] as const) {
+      const shader = g.createShader(type)!;
+      g.shaderSource(shader, source);
+      g.compileShader(shader);
+      g.attachShader(handle, shader);
+    }
+    if (outputs) g.transformFeedbackVaryings(handle, outputs, g.INTERLEAVED_ATTRIBS);
+    g.linkProgram(handle);
+
+    const locations = new Map<string, WebGLUniformLocation | null>();
+    let checked = false;
+    return {
+      handle,
+      at(name) {
+        let location = locations.get(name);
+        if (location === undefined) {
+          location = g.getUniformLocation(handle, name);
+          locations.set(name, location);
+        }
+        return location;
+      },
+      ready() {
+        if (checked) return true;
+        if (parallel && !g.getProgramParameter(handle, parallel.COMPLETION_STATUS_KHR)) return false;
+        if (!g.getProgramParameter(handle, g.LINK_STATUS) && !g.isContextLost()) {
+          const logs = (g.getAttachedShaders(handle) ?? []).map(s => g.getShaderInfoLog(s)).join('\n');
+          throw new Error(`Drawing shader failed: ${g.getProgramInfoLog(handle)}\n${logs}`);
+        }
+        return (checked = true);
+      },
+    };
+  }
+
+  function buffer(data: ArrayBufferView | ArrayBuffer | number, usage: number): WebGLBuffer {
+    const b = gl!.createBuffer();
+    gl!.bindBuffer(gl!.ARRAY_BUFFER, b);
+    if (typeof data === 'number') gl!.bufferData(gl!.ARRAY_BUFFER, data, usage);
+    else gl!.bufferData(gl!.ARRAY_BUFFER, data as BufferSource, usage);
+    return b;
+  }
+
+  function setUp(): void {
+    const g = gl!;
+    programs = new Map();
+    loaded = new Map();
+    draw = compile(DRAW_VERTEX, DRAW_FRAGMENT);
+
+    // Dots start as invisible dust scattered over the whole canvas.
+    const dust = new Float32Array(dots * 8);
+    const seeds = new Uint8Array(dots * 4);
+    for (let i = 0; i < dots; i++) {
+      // Same left-to-right ordering as Stipple.finish, so they do not have to cross.
+      dust[i * 8] = -1.5 + (3 * i) / dots + (Math.random() - 0.5) * 0.5;
+      dust[i * 8 + 1] = (Math.random() - 0.5) * 2.4;
+      dust[i * 8 + 2] = (Math.random() - 0.5) * 0.8;
+      for (let k = 0; k < 4; k++) seeds[i * 4 + k] = Math.random() * 256;
+    }
+    state = [buffer(dust, g.DYNAMIC_COPY), buffer(dust, g.DYNAMIC_COPY)];
+    random = buffer(seeds, g.STATIC_DRAW);
+    g.bindBuffer(g.ARRAY_BUFFER, null);
+    feedback = [0, 1].map(i => {
+      const tf = g.createTransformFeedback();
+      g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, tf);
+      g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER, 0, state[i]);
+      return tf;
+    }) as typeof feedback;
+    g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null);
+
+    g.enable(g.BLEND);
+    g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
+    g.enable(g.DEPTH_TEST);
+    g.depthFunc(g.LEQUAL);
+    g.clearColor(0, 0, 0, 0);
+  }
+
+  function load(name: FigureName, variant: number): Loaded {
+    const key = `${name}:${variant}`;
+    const known = loaded.get(key);
+    if (known) return known;
+
+    const g = gl!;
+    const figure = figureFor(name, variant);
+    let move = programs.get(figure.glsl);
+    if (!move) {
+      move = compile(moveShader(figure.glsl), NO_FRAGMENT, ['v_pos', 'v_vel']);
+      programs.set(figure.glsl, move);
+    }
+    const stipple = new Stipple(dots, 7);
+    figure.build(stipple);
+    const marks = buffer(stipple.finish(), g.STATIC_DRAW);
+
+    const layout = [0, 1].map(i => {
+      const vao = g.createVertexArray();
+      g.bindVertexArray(vao);
+      g.bindBuffer(g.ARRAY_BUFFER, state[i]);
+      g.enableVertexAttribArray(0);
+      g.vertexAttribPointer(0, 4, g.FLOAT, false, STATE_BYTES, 0);
+      g.enableVertexAttribArray(1);
+      g.vertexAttribPointer(1, 4, g.FLOAT, false, STATE_BYTES, 16);
+      g.bindBuffer(g.ARRAY_BUFFER, marks);
+      g.enableVertexAttribArray(2);
+      g.vertexAttribPointer(2, 4, g.SHORT, true, STRIDE, 0);
+      g.enableVertexAttribArray(3);
+      g.vertexAttribPointer(3, 4, g.BYTE, true, STRIDE, 8);
+      g.enableVertexAttribArray(4);
+      g.vertexAttribIPointer(4, 4, g.UNSIGNED_BYTE, STRIDE, 12);
+      g.bindBuffer(g.ARRAY_BUFFER, random);
+      g.enableVertexAttribArray(5);
+      g.vertexAttribPointer(5, 4, g.UNSIGNED_BYTE, true, 0, 0);
+      return vao;
+    }) as Loaded['layout'];
+    g.bindVertexArray(null);
+
+    const entry = { figure, beside: { ...figure.camera, ...figure.beside }, move, layout };
+    loaded.set(key, entry);
+    return entry;
+  }
+
+  // --- What is on show ---
+
+  let still = options.still;
+  let time = still ? STILL_TIME : 0;
+  let since = 0;
+  let now = 0; // which state buffer is current
+  let current: Loaded | null = null;
+  let wanted: Request | null = null;
+  let asked: Request | null = null; // the latest one, kept in case the browser drops the context
+
+  let palette = options.palette;
+  let ink: number[] = [...palette.ink];
+  let accent: number[] = [...palette.accent];
+  let dark = palette.dark ? 1 : 0;
+
+  const cam = { yaw: 0, pitch: 0, at: [0, 0, 0] };
+  /** Where the middle of the drawing is on the canvas, and CSS pixels per world unit. */
+  const view = { x: 0, y: 0, unit: 0 };
+  /** How far that still is from where it should be, after a change of drawing. */
+  const drift = { x: 0, y: 0, unit: 1 };
+  let fresh = true;
+  /** The blocks of text: middle and half the size, first from the corner of the stage and then on the canvas. */
+  const blocks = new Float32Array(MAX_TEXT * 4), clear = new Float32Array(MAX_TEXT * 4);
+  let looked = -1;
+  const matrix = new Float32Array(9);
+  const live = new Float32Array(4);
+  const lived = new Float32Array(4);
+
+  let width = 0, height = 0, ratio = 1, quality = 1, beside = false;
+
+  let mouse: { x: number; y: number } | null = null; // client coordinates
+  let pressed = false;
+  let leanX = 0, leanY = 0, touch = 0;
+  const pointer = { x: 0, y: 0 };
+  const moment: Moment = { time: 0, dt: 0, pointer: null, pressed: false, beside: false, scrolled: 0, half: 0, column: 0 };
+
+  function measure(): void {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    const r = Math.min(devicePixelRatio || 1, options.maxPixelRatio, Math.sqrt(MAX_PIXELS / (w * h || 1))) * quality;
+    const pw = Math.max(1, Math.round(w * r)), ph = Math.max(1, Math.round(h * r));
+    width = w;
+    height = h;
+    ratio = r;
+    beside = options.beside();
+    if (canvas.width !== pw || canvas.height !== ph) {
+      canvas.width = pw;
+      canvas.height = ph;
+    }
+  }
+
+  /** Works out where the drawing goes. `page` is the canvas and `box` the drawing's own place in it. */
+  function place(dt: number, page: DOMRect, box: DOMRect, { fit, shift = [0, 0] }: Camera): void {
+    const unit = Math.min(box.width / 2 / fit[0], box.height / 2 / fit[1]);
+    const x = box.left - page.left + box.width / 2 + shift[0] * unit;
+    const y = box.top - page.top + box.height / 2 + shift[1] * unit;
+
+    // It follows the page exactly while scrolling, but glides to a new place.
+    if (fresh && view.unit) {
+      drift.x = view.x - x;
+      drift.y = view.y - y;
+      drift.unit = view.unit / unit;
+    }
+    fresh = false;
+    const left = still ? 0 : Math.exp(-dt * 3.2);
+    drift.x *= left;
+    drift.y *= left;
+    drift.unit = 1 + (drift.unit - 1) * left;
+    view.x = x + drift.x;
+    view.y = y + drift.y;
+    view.unit = unit * drift.unit;
+  }
+
+  /** Text scrolls along with the stage, so once in a while is often enough to look where it is. */
+  function look(page: DOMRect, stage: DOMRect): void {
+    if (fresh || still || time > looked + LOOK) {
+      looked = time;
+      blocks.fill(0);
+      options.text().slice(0, MAX_TEXT).forEach((block, i) => {
+        const r = block.getBoundingClientRect();
+        blocks[i * 4] = (r.left + r.right) / 2 - stage.left;
+        blocks[i * 4 + 1] = (r.top + r.bottom) / 2 - stage.top;
+        blocks[i * 4 + 2] = r.width / 2;
+        blocks[i * 4 + 3] = r.height / 2;
+      });
+    }
+    for (let i = 0; i < clear.length; i += 4) {
+      // An empty one goes where no dot will ever be.
+      clear[i] = blocks[i + 2] ? blocks[i] + stage.left - page.left : -1e4;
+      clear[i + 1] = blocks[i + 1] + stage.top - page.top;
+      clear[i + 2] = blocks[i + 2];
+      clear[i + 3] = blocks[i + 3];
+    }
+  }
+
+  function aim(dt: number, target: Camera): void {
+    const k = still ? 1 : 1 - Math.exp(-dt * 3.2);
+    cam.yaw += (target.yaw - cam.yaw) * k;
+    cam.pitch += (target.pitch - cam.pitch) * k;
+    for (let i = 0; i < 3; i++) cam.at[i] += (target.at[i] - cam.at[i]) * k;
+
+    // The view leans a little with the pointer, which gives the dots their depth.
+    const near = mouse && !still;
+    leanX += ((near ? Math.max(-1.4, Math.min(1.4, pointer.x)) : 0) - leanX) * (1 - Math.exp(-dt * 3));
+    leanY += ((near ? Math.max(-1.4, Math.min(1.4, pointer.y)) : 0) - leanY) * (1 - Math.exp(-dt * 3));
+    const yaw = cam.yaw - leanX * 0.09, pitch = cam.pitch + leanY * 0.05;
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    matrix.set([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
+  }
+
+  function frame(dt: number): void {
+    const g = gl!;
+    let first = false;
+    if (wanted) {
+      const next = load(wanted.name, wanted.variant);
+      if (next.move.ready() && draw.ready()) {
+        // A new drawing lets the dots drift first. A new solid in the same cave does not.
+        if (next.move !== current?.move) since = 0;
+        current = next;
+        wanted = null;
+        fresh = first = true;
+      } else if (still) {
+        later(); // no loop is running, so ask again
+      }
+    }
+    if (!current || !width || !height) return;
+
+    time += dt;
+    since += dt;
+
+    const page = canvas.getBoundingClientRect(), stage = options.stage.getBoundingClientRect();
+    const box = current.figure.everywhere ? page : stage;
+    const camera = beside ? current.beside : current.figure.camera;
+    look(page, stage);
+    place(dt, page, box, camera);
+    const { unit } = view;
+
+    let onStage = false;
+    if (mouse) {
+      const within = (r: DOMRect) => mouse!.x >= r.left && mouse!.x <= r.right && mouse!.y >= r.top && mouse!.y <= r.bottom;
+      pointer.x = (mouse.x - page.left - view.x) / unit;
+      pointer.y = -(mouse.y - page.top - view.y) / unit;
+      onStage = within(stage);
+      touch += ((within(page) ? 1 : 0) - touch) * (1 - Math.exp(-dt * 10));
+    } else {
+      touch *= Math.exp(-dt * 10);
+    }
+
+    moment.time = time;
+    moment.dt = dt;
+    moment.pointer = mouse ? pointer : null;
+    moment.pressed = pressed && onStage;
+    moment.beside = beside;
+    moment.scrolled = scrollY / unit;
+    moment.half = width / 2 / unit;
+    moment.column = options.column.clientWidth / 2 / unit;
+    lived.set(live);
+    current.figure.live?.(moment, live);
+    if (first || still) lived.set(live);
+
+    const fade = still ? 1 : 1 - Math.exp(-dt * 6);
+    for (let i = 0; i < 3; i++) {
+      ink[i] += (palette.ink[i] - ink[i]) * fade;
+      accent[i] += (palette.accent[i] - accent[i]) * fade;
+    }
+    dark += ((palette.dark ? 1 : 0) - dark) * fade;
+    aim(dt, camera);
+
+    // Move.
+    const next = 1 - now;
+    const { move, layout, figure } = current;
+    g.useProgram(move.handle);
+    g.uniform1f(move.at('u_time'), time);
+    g.uniform1f(move.at('u_dt'), dt);
+    g.uniform1f(move.at('u_since'), since);
+    g.uniform1f(move.at('u_dark'), dark);
+    g.uniform1f(move.at('u_snap'), still ? 1 : 0);
+    g.uniform4fv(move.at('u_live'), live);
+    g.uniform4fv(move.at('u_lived'), lived);
+    g.uniform4f(move.at('u_pointer'), pointer.x, pointer.y, 0.2, touch * (pressed ? 34 : 15));
+    g.uniformMatrix3fv(move.at('u_cam'), false, matrix);
+    g.uniform3f(move.at('u_at'), cam.at[0], cam.at[1], cam.at[2]);
+    g.uniform1f(move.at('u_dist'), CAMERA_DISTANCE);
+    if (figure.data) g.uniform4fv(move.at('u_data'), figure.data);
+
+    g.bindVertexArray(layout[now]);
+    g.enable(g.RASTERIZER_DISCARD);
+    g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, feedback[next]);
+    g.beginTransformFeedback(g.POINTS);
+    g.drawArrays(g.POINTS, 0, dots);
+    g.endTransformFeedback();
+    g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null);
+    g.disable(g.RASTERIZER_DISCARD);
+    now = next;
+
+    // Draw.
+    g.viewport(0, 0, canvas.width, canvas.height);
+    g.depthMask(true);
+    g.clear(g.COLOR_BUFFER_BIT | g.DEPTH_BUFFER_BIT);
+    g.useProgram(draw.handle);
+    g.uniformMatrix3fv(draw.at('u_cam'), false, matrix);
+    g.uniform3f(draw.at('u_at'), cam.at[0], cam.at[1], cam.at[2]);
+    g.uniform1f(draw.at('u_dist'), CAMERA_DISTANCE);
+    const dot = Math.max(0.82, Math.min(2, unit * 0.0044));
+    g.uniform4f(draw.at('u_frame'), (2 * unit) / width, (2 * unit) / height, unit * ratio, dot * ratio);
+    g.uniform4f(draw.at('u_canvas'), (view.x / width) * 2 - 1, 1 - (view.y / height) * 2, width, height);
+    g.uniform4fv(draw.at('u_text'), clear);
+    g.uniform3f(draw.at('u_ink'), ink[0], ink[1], ink[2]);
+    g.uniform3f(draw.at('u_accent'), accent[0], accent[1], accent[2]);
+    g.bindVertexArray(layout[now]);
+
+    g.uniform1i(draw.at('u_hide'), 1);
+    g.colorMask(false, false, false, false);
+    g.drawArrays(g.POINTS, 0, dots);
+
+    g.uniform1i(draw.at('u_hide'), 0);
+    g.colorMask(true, true, true, true);
+    g.depthMask(false);
+    g.drawArrays(g.POINTS, 0, dots);
+    g.bindVertexArray(null);
+
+    if (figure.anchor && options.onAnchor) {
+      const { p, size, shown } = figure.anchor(time);
+      const x = p[0] - cam.at[0], y = p[1] - cam.at[1], z = p[2] - cam.at[2];
+      const m = matrix;
+      const zoom = CAMERA_DISTANCE / (CAMERA_DISTANCE - (m[2] * x + m[5] * y + m[8] * z));
+      options.onAnchor(
+        page.left - stage.left + view.x + (m[0] * x + m[3] * y + m[6] * z) * zoom * unit,
+        page.top - stage.top + view.y - (m[1] * x + m[4] * y + m[7] * z) * zoom * unit,
+        size * zoom * unit,
+        shown && since > 0.6 || (still && shown),
+      );
+    }
+  }
+
+  // --- When to run ---
+
+  let handle = 0;
+  let last = 0;
+  let onScreen = true;
+  let lost = false;
+  let slow = 0, counted = 0;
+
+  function tick(stamp: number): void {
+    handle = requestAnimationFrame(tick);
+    const elapsed = stamp - last;
+    if (elapsed < MIN_FRAME_MS) return;
+    last = stamp;
+    frame(Math.min(elapsed, 34) / 1000);
+
+    // Struggling? Draw fewer pixels rather than fewer frames.
+    if (elapsed < 200) {
+      slow += elapsed;
+      if (++counted === 50) {
+        if (slow / 50 > SLOW_FRAME_MS && quality > 0.5) {
+          quality *= 0.8;
+          measure();
+        }
+        slow = counted = 0;
+      }
+    }
+  }
+
+  function update(): void {
+    const seen = onScreen || (asked && figureFor(asked.name, asked.variant).everywhere);
+    const run = seen && !still && !lost && !document.hidden;
+    if (run && !handle) {
+      last = performance.now();
+      handle = requestAnimationFrame(tick);
+    } else if (!run && handle) {
+      cancelAnimationFrame(handle);
+      handle = 0;
+      // The stage has gone, but a canvas behind the whole page has not.
+      if (!seen) gl!.clear(gl!.COLOR_BUFFER_BIT);
+    }
+  }
+
+  let pending = 0;
+  /** Paint a single frame soon. Used when there is no loop running. */
+  function later(): void {
+    if (pending || lost) return;
+    pending = requestAnimationFrame(() => {
+      pending = 0;
+      if (!handle) frame(0);
+    });
+  }
+
+  // --- Listeners ---
+
+  const listeners = new AbortController();
+  const on = { signal: listeners.signal, passive: true } as const;
+
+  const size = new ResizeObserver(() => {
+    measure();
+    if (!handle) later();
+  });
+  size.observe(canvas);
+  const sight = new IntersectionObserver(entries => {
+    onScreen = entries[entries.length - 1].isIntersecting;
+    update();
+  });
+  sight.observe(options.stage);
+
+  document.addEventListener('visibilitychange', update, on);
+  addEventListener('pointermove', e => { mouse = { x: e.clientX, y: e.clientY }; }, on);
+  addEventListener('pointerdown', e => { pressed = true; mouse = { x: e.clientX, y: e.clientY }; }, on);
+  const release = (e: PointerEvent) => {
+    pressed = false;
+    if (e.pointerType !== 'mouse') mouse = null;
+  };
+  addEventListener('pointerup', release, on);
+  addEventListener('pointercancel', release, on);
+  document.documentElement.addEventListener('pointerleave', () => { mouse = null; pressed = false; }, on);
+
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); // tells the browser we can recover
+    lost = true;
+    update();
+  }, { signal: listeners.signal });
+  canvas.addEventListener('webglcontextrestored', () => {
+    lost = false;
+    current = null;
+    wanted = asked;
+    setUp();
+    update();
+    if (still) later();
+  }, on);
+
+  // --- Go ---
+
+  setUp();
+  measure();
+  update();
+
+  return {
+    get time() { return time; },
+    show(name, variant = 0) {
+      asked = wanted = { name, variant };
+      update();
+      if (!handle) later();
+    },
+    prepare(name, variant = 0) {
+      if (!lost) load(name, variant);
+    },
+    setPalette(next) {
+      palette = next;
+      if (still) { ink = [...next.ink]; accent = [...next.accent]; }
+      if (!handle) later();
+    },
+    setStill(next) {
+      if (still === next) return;
+      still = next;
+      update();
+      if (still) later();
+    },
+    destroy() {
+      listeners.abort();
+      size.disconnect();
+      sight.disconnect();
+      if (handle) cancelAnimationFrame(handle);
+      if (pending) cancelAnimationFrame(pending);
+      handle = pending = 0;
+      lost = true;
+      // Hands the GPU memory back now instead of whenever the canvas is collected.
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    },
+  };
+}

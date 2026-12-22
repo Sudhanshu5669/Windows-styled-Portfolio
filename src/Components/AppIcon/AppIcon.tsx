@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useRef } from 'react';
+import Image from 'next/image';
+import { useRef } from 'react';
 import Draggable from 'react-draggable';
 
 interface AppIconProps {
@@ -35,7 +36,7 @@ const AppIcon = ({ title, path, onDoubleClick }: AppIconProps) => {
           zIndex: 10 // Ensure icons are above the background
         }}
       >
-        <img 
+        <Image
           src={path} 
           alt={title} 
           width={32} 

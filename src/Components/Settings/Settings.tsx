@@ -1,6 +1,7 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect } from 'react';
+import { getImageProps } from 'next/image';
 import Draggable from 'react-draggable';
 import styled, { createGlobalStyle } from 'styled-components';
 
@@ -216,6 +217,10 @@ const Win95Select = styled.select`
 `;
 
 // ─── Wallpaper Thumbnail ──────────────────────────────────────────────────────
+/** The address of a small copy. The originals are up to 8 MB each. */
+const thumbnail = (path: string) =>
+  path && getImageProps({ src: path, alt: '', width: 76, height: 56 }).props.src;
+
 const Thumbnail = styled.div<{ active: boolean; src: string }>`
   width: 76px;
   height: 56px;
@@ -328,7 +333,7 @@ interface SettingsProps {
   onClose: () => void;
   currentTheme: string;
   setTheme: (t: string) => void;
-  theme: Record<string, any>;
+  theme: Record<string, unknown>;
   currentWallpaper: string;
   setWallpaper: (p: string) => void;
 }
@@ -362,12 +367,11 @@ export default function Settings({
       } catch {
         setWallpapers([
           { name: 'No Wallpaper',   path: '' },
-          { name: 'Classic Teal',   path: 'images/wallpapers/Windows95setup4K.jpg' },
+          { name: 'Classic Teal',   path: '/images/wallpapers/Windows95setup4K.jpg' },
         ]);
       }
     };
     fetchWallpapers();
-    setWallpaper('images/wallpapers/Windows95setup4K.jpg');
   }, []);
 
   const themeOptions = Object.keys(theme);
@@ -465,7 +469,7 @@ export default function Settings({
                       {wallpapers.map(wp => (
                         <div key={wp.path} style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
                           <Thumbnail
-                            src={wp.path}
+                            src={thumbnail(wp.path)}
                             active={currentWallpaper === wp.path}
                             onClick={() => setWallpaper(wp.path)}
                           />

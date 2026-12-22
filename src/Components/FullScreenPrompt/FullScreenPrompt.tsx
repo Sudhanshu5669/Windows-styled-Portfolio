@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState, useCallback } from "react";
+import { useState, useCallback, useSyncExternalStore } from "react";
 import styled, { keyframes, css } from "styled-components";
 
 // ─── Constants ────────────────────────────────────────────────────────────────
@@ -21,18 +21,30 @@ const C = {
 
 // ─── Fullscreen helpers ───────────────────────────────────────────────────────
 
+// Older versions of Safari only know the prefixed name.
+type Root = HTMLElement & { webkitRequestFullscreen?: () => Promise<void> };
+
 function supportsFullscreen() {
-  return !!(
-    document.documentElement.requestFullscreen ||
-    (document.documentElement as any).webkitRequestFullscreen
-  );
+  const el: Root = document.documentElement;
+  return !!(el.requestFullscreen || el.webkitRequestFullscreen);
 }
 
 async function requestFullscreen() {
-  const el = document.documentElement;
+  const el: Root = document.documentElement;
   if (el.requestFullscreen) return el.requestFullscreen();
-  if ((el as any).webkitRequestFullscreen) return (el as any).webkitRequestFullscreen();
+  return el.webkitRequestFullscreen?.();
 }
+
+/** Worth asking, unless the visitor ticked "Don't show this again" before. */
+function shouldAsk() {
+  try {
+    if (localStorage.getItem(STORAGE_KEY) === "1") return false;
+  } catch {}
+  return !document.fullscreenElement && supportsFullscreen();
+}
+
+// Nothing to subscribe to: the question is only asked once, when the page opens.
+const never = () => () => {};
 
 // ─── Bevel mixins ─────────────────────────────────────────────────────────────
 
@@ -249,19 +261,12 @@ interface FullscreenPromptProps {
 }
 
 export default function FullscreenPrompt({ onClose }: FullscreenPromptProps) {
-  const [visible, setVisible] = useState(false);
+  const ask = useSyncExternalStore(never, shouldAsk, () => false);
+  const [answered, setAnswered] = useState(false);
   const [dontShowAgain, setDontShowAgain] = useState(false);
 
-  useEffect(() => {
-    const alreadyPrompted   = localStorage.getItem(STORAGE_KEY) === "1";
-    const alreadyFullscreen = !!document.fullscreenElement;
-    if (!alreadyPrompted && !alreadyFullscreen && supportsFullscreen()) {
-      setVisible(true);
-    }
-  }, []);
-
   const dismiss = useCallback((remember: boolean) => {
-    setVisible(false);
+    setAnswered(true);
     if (remember) {
       try { localStorage.setItem(STORAGE_KEY, "1"); } catch {}
     }
@@ -277,7 +282,7 @@ export default function FullscreenPrompt({ onClose }: FullscreenPromptProps) {
     dismiss(dontShowAgain);
   }, [dontShowAgain, dismiss]);
 
-  if (!visible) return null;
+  if (!ask || answered) return null;
 
   return (
     <Overlay>

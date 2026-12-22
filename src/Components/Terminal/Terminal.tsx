@@ -3,8 +3,9 @@
 import React, { useState, useRef, useEffect, KeyboardEvent } from 'react';
 import { Window, WindowContent, WindowHeader, Button } from 'react95';
 import Draggable from 'react-draggable';
-import styled, { keyframes, createGlobalStyle } from 'styled-components';
+import styled, { keyframes } from 'styled-components';
 import { profile } from '@/src/config/profile';
+import { terminalFont } from '../Desktop/fonts';
 
 // Formats a skill group as `  Label     : a  b  c`, wrapping long lists
 // onto indented continuation lines so they fit the terminal box.
@@ -26,6 +27,13 @@ function wrapSkills(label: string, items: string[], width = 40) {
   return lines.map(text => ({ text, color: '#ffffff' }));
 }
 
+/** A title in a frame. Plain ASCII, because the font has no line-drawing characters. */
+function boxed(title: string, color: string, width = 38) {
+  const edge = `+${'-'.repeat(width)}+`;
+  const middle = title.padStart((width + title.length) >> 1).padEnd(width);
+  return [edge, `|${middle}|`, edge].map(text => ({ text, color }));
+}
+
 // ─────────────────────────────────────────
 // COMMANDS
 // ─────────────────────────────────────────
@@ -42,9 +50,7 @@ const COMMANDS: Record<string, Array<{ text: string; color?: string }>> = {
     { text: 'Press ↑ / ↓ to cycle command history.', color: '#aaaaaa' },
   ],
   whoami: [
-    { text: '┌─────────────────────────────────────┐', color: '#55ff55' },
-    { text: '│         OPERATOR PROFILE             │', color: '#55ff55' },
-    { text: '└─────────────────────────────────────┘', color: '#55ff55' },
+    ...boxed('OPERATOR PROFILE', '#55ff55'),
     { text: '' },
     { text: `  Name   : ${profile.name}`,    color: '#ffffff' },
     { text: `  Role   : ${profile.role}`,    color: '#ffffff' },
@@ -53,16 +59,12 @@ const COMMANDS: Record<string, Array<{ text: string; color?: string }>> = {
     { text: '           & keeping the 90s alive.',    color: '#ffffff' },
   ],
   skills: [
-    { text: '┌─────────────────────────────────────┐', color: '#55ffff' },
-    { text: '│         TECHNICAL SKILLS             │', color: '#55ffff' },
-    { text: '└─────────────────────────────────────┘', color: '#55ffff' },
+    ...boxed('TECHNICAL SKILLS', '#55ffff'),
     { text: '' },
     ...profile.skills.flatMap(g => wrapSkills(g.label, g.items)),
   ],
   features: [
-    { text: '┌─────────────────────────────────────┐', color: '#ff55ff' },
-    { text: '│         PORTFOLIO MODULES            │', color: '#ff55ff' },
-    { text: '└─────────────────────────────────────┘', color: '#ff55ff' },
+    ...boxed('PORTFOLIO MODULES', '#ff55ff'),
     { text: '' },
     { text: '  [1] Interactive MS-DOS Terminal  ← YOU ARE HERE', color: '#ffff55' },
     { text: '  [2] Fully functional Minesweeper',               color: '#ffffff' },
@@ -81,12 +83,9 @@ const BOOT_LINES = [
   { text: '' },
 ];
 
-// ─────────────────────────────────────────
-// FONT
-// ─────────────────────────────────────────
-const GlobalStyle = createGlobalStyle`
-  @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
-`;
+// The first line shows after 60 ms, the rest 160 ms apart.
+const BOOT_ENTRIES = BOOT_LINES.map((line, i) => ({ id: i, ...line, delay: 60 + i * 160 }));
+const BOOT_TIME = 60 + (BOOT_LINES.length - 1) * 160 + 120;
 
 // ─────────────────────────────────────────
 // ANIMATIONS
@@ -225,7 +224,7 @@ const Vignette = styled.div`
 const TerminalScreen = styled.div`
   position: relative;
   z-index: 3;
-  font-family: 'VT323', 'Courier New', monospace;
+  font-family: ${terminalFont};
   font-size: 19px;
   line-height: 1.42;
   height: 420px;
@@ -343,21 +342,16 @@ export default function Terminal({ onClose }: TerminalProps) {
   const inputRef  = useRef<HTMLInputElement>(null);
 
   const [input,      setInput]      = useState('');
-  const [history,    setHistory]    = useState<Entry[]>([]);
+  const [history,    setHistory]    = useState<Entry[]>(BOOT_ENTRIES);
   const [cmdHist,    setCmdHist]    = useState<string[]>([]);
   const [histIdx,    setHistIdx]    = useState(-1);
   const [booted,     setBooted]     = useState(false);
   const [fullscreen, setFullscreen] = useState(false);
 
-  // Boot sequence
+  // The prompt appears once the boot lines have
   useEffect(() => {
-    let delay = 0;
-    const entries: Entry[] = BOOT_LINES.map((line, i) => {
-      delay += i === 0 ? 60 : 160;
-      return { id: i, text: line.text, color: line.color, delay };
-    });
-    setHistory(entries);
-    setTimeout(() => setBooted(true), delay + 120);
+    const timer = setTimeout(() => setBooted(true), BOOT_TIME);
+    return () => clearTimeout(timer);
   }, []);
 
   // Auto-scroll
@@ -424,7 +418,6 @@ export default function Terminal({ onClose }: TerminalProps) {
 
   return (
     <>
-      <GlobalStyle />
       <Draggable nodeRef={nodeRef} handle=".dos-drag" bounds="parent">
         <Window
           ref={nodeRef}

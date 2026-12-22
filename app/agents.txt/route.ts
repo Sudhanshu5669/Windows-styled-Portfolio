@@ -1,6 +1,3 @@
-import { agentsTextResponse } from '@/src/config/agentsText';
-
-// Plain-text profile for AI agents. Content lives in src/config/profile.ts.
-export function GET(request: Request) {
-  return agentsTextResponse(request);
-}
+// The same file under its older name.
+export const dynamic = 'force-static';
+export { GET } from '../llms.txt/route';

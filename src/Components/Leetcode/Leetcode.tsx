@@ -1,17 +1,10 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
-import { Window, WindowContent, WindowHeader, Button, Panel, Separator } from 'react95';
+import { useState, useEffect, useRef } from 'react';
+import { Window, WindowContent, WindowHeader, Button } from 'react95';
 import Draggable from 'react-draggable';
-import styled, { createGlobalStyle } from 'styled-components';
+import styled from 'styled-components';
 import { profile } from '@/src/config/profile';
-
-// ==========================================
-// WIN95 GLOBAL FONT
-// ==========================================
-const Win95Font = createGlobalStyle`
-  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
-`;
 
 // ==========================================
 // WIN95 DESIGN TOKENS
@@ -266,6 +259,30 @@ interface LeetCodeProps {
   username?: string;
 }
 
+/** Submissions per day, keyed by time in seconds. Sometimes sent as JSON inside JSON. */
+type Calendar = string | Record<string, number> | null;
+
+/** The parts of the stats service's answer that are shown. */
+interface Stats {
+  totalSolved: number;
+  totalQuestions: number;
+  easySolved: number;
+  mediumSolved: number;
+  hardSolved: number;
+  ranking?: number;
+  streak?: number;
+}
+
+interface Topic {
+  tagName: string;
+  problemsSolved: number;
+}
+
+/** A year is wider than the window, so start at the end that has the latest days. */
+const scrollToEnd = (box: HTMLDivElement | null) => {
+  if (box) box.scrollLeft = box.scrollWidth;
+};
+
 interface HeatmapData {
   date: string;
   level: number;
@@ -278,38 +295,29 @@ interface HeatmapData {
 export default function LeetCode({ onClose, username = profile.links.leetcodeUsername }: LeetCodeProps) {
   const nodeRef = useRef(null);
 
-  const [data, setData] = useState<any>(null);
+  const [data, setData] = useState<Stats | null>(null);
   const [heatmap, setHeatmap] = useState<HeatmapData[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(false);
   const [selectedTopic, setSelectedTopic] = useState<number | null>(null);
 
-  const [topics, setTopics] = useState([
-    { tagName: 'Array',              problemsSolved: 42 },
-    { tagName: 'String',             problemsSolved: 31 },
-    { tagName: 'Hash Table',         problemsSolved: 24 },
-    { tagName: 'Dynamic Programming',problemsSolved: 18 },
-    { tagName: 'Math',               problemsSolved: 12 },
-    { tagName: 'Sorting',            problemsSolved: 9  },
-  ]);
+  const [topics, setTopics] = useState<Topic[]>([]);
 
   // ---- Heatmap builder ----
-  // Heatmap Parser
-  const buildHeatmap = (calendarData: any) => {
-    // THE FIX: Check if it's already an object before parsing!
-    let parsed = {};
-    if (typeof calendarData === 'string') {
-      try { parsed = JSON.parse(calendarData || "{}"); } catch (e) {}
-    } else if (typeof calendarData === 'object' && calendarData !== null) {
-      parsed = calendarData;
+  const buildHeatmap = (calendar: Calendar) => {
+    let perDay: Record<string, number> = {};
+    if (typeof calendar === 'string') {
+      try { perDay = JSON.parse(calendar || "{}"); } catch {}
+    } else if (calendar) {
+      perDay = calendar;
     }
 
     const countMap: Record<string, number> = {};
-    for (const [timestamp, count] of Object.entries(parsed)) {
+    for (const [timestamp, count] of Object.entries(perDay)) {
       // LeetCode timestamps are in seconds, JS Date needs milliseconds
       const date = new Date(parseInt(timestamp) * 1000);
       const dateString = date.toISOString().split('T')[0];
-      countMap[dateString] = count as number;
+      countMap[dateString] = count;
     }
 
     const today = new Date();
@@ -353,9 +361,9 @@ export default function LeetCode({ onClose, username = profile.links.leetcodeUse
       .then(json => {
         if (json.data?.matchedUser) {
           const t = json.data.matchedUser.tagProblemCounts;
-          const all = [...(t.advanced || []), ...(t.intermediate || []), ...(t.fundamental || [])];
+          const all: Topic[] = [...(t.advanced || []), ...(t.intermediate || []), ...(t.fundamental || [])];
           all.sort((a, b) => b.problemsSolved - a.problemsSolved);
-          if (all.length > 0) setTopics(all.slice(0, 12));
+          setTopics(all.slice(0, 12));
         }
       }).catch(() => {});
   }, [username]);
@@ -365,7 +373,6 @@ export default function LeetCode({ onClose, username = profile.links.leetcodeUse
 
   return (
     <>
-      <Win95Font />
       <Draggable nodeRef={nodeRef} handle=".window-header" bounds="parent">
         <Window
           ref={nodeRef}
@@ -440,7 +447,7 @@ export default function LeetCode({ onClose, username = profile.links.leetcodeUse
                   <div>
                     <GroupLabel>Submission History</GroupLabel>
                     <InsetPanel style={{ padding: '6px 4px' }}>
-                      <HeatmapScroll>
+                      <HeatmapScroll ref={scrollToEnd}>
                         <HeatmapGrid $cols={heatCols}>
                           {heatmap.map((cell, i) => (
                             <HeatCell
@@ -463,22 +470,24 @@ export default function LeetCode({ onClose, username = profile.links.leetcodeUse
                     </InsetPanel>
                   </div>
 
-                  {/* TOPICS */}
-                  <div>
-                    <GroupLabel>Top Topics</GroupLabel>
-                    <TopicsScroll>
-                      {topics.map((t, i) => (
-                        <TopicRow
-                          key={i}
-                          $selected={selectedTopic === i}
-                          onMouseDown={() => setSelectedTopic(i)}
-                        >
-                          <span>{t.tagName}</span>
-                          <span>{t.problemsSolved}</span>
-                        </TopicRow>
-                      ))}
-                    </TopicsScroll>
-                  </div>
+                  {/* TOPICS: left out unless the service sent real numbers */}
+                  {topics.length > 0 && (
+                    <div>
+                      <GroupLabel>Top Topics</GroupLabel>
+                      <TopicsScroll>
+                        {topics.map((t, i) => (
+                          <TopicRow
+                            key={i}
+                            $selected={selectedTopic === i}
+                            onMouseDown={() => setSelectedTopic(i)}
+                          >
+                            <span>{t.tagName}</span>
+                            <span>{t.problemsSolved}</span>
+                          </TopicRow>
+                        ))}
+                      </TopicsScroll>
+                    </div>
+                  )}
                 </>
               )}
 

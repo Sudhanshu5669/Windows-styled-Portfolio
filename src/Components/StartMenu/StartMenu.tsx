@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import styled, { createGlobalStyle, css } from "styled-components";
+import styled, { css } from "styled-components";
 
 // --- Win95 Design Tokens ---
 const WIN95 = {
@@ -14,20 +14,6 @@ const WIN95 = {
   font: "'ms_sans_serif', 'Microsoft Sans Serif', 'Segoe UI', Tahoma, sans-serif",
   fontSize: "11px",
 };
-
-// --- Global Font ---
-const GlobalStyle = createGlobalStyle`
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('https://unpkg.com/98.css@0.1.18/dist/ms_sans_serif.woff2') format('woff2');
-    font-weight: normal;
-  }
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('https://unpkg.com/98.css@0.1.18/dist/ms_sans_serif_bold.woff2') format('woff2');
-    font-weight: bold;
-  }
-`;
 
 // --- Win95 Bevel Mixin ---
 const raisedBevel = css`
@@ -162,6 +148,7 @@ interface StartMenuProps {
   onLaunch: (appId: string) => void;
   onShutDown: () => void;
   onRestart: () => void;
+  onLeave: () => void;
 }
 
 // --- Sub Menu Item (inner) ---
@@ -242,7 +229,7 @@ function renderWithUnderline(label: string, key: string) {
 
 // --- Main Component ---
 
-export default function StartMenu({ onLaunch, onShutDown, onRestart }: StartMenuProps) {
+export default function StartMenu({ onLaunch, onShutDown, onRestart, onLeave }: StartMenuProps) {
   const [activeSubMenu, setActiveSubMenu] = useState<string | null>(null);
 
   const handleEnter = (id: string) => setActiveSubMenu(id);
@@ -250,7 +237,6 @@ export default function StartMenu({ onLaunch, onShutDown, onRestart }: StartMenu
 
   return (
     <>
-      <GlobalStyle />
       <StartMenuWrapper onClick={(e) => e.stopPropagation()}>
         {/* Sidebar */}
         <StartBanner>
@@ -302,6 +288,16 @@ export default function StartMenu({ onLaunch, onShutDown, onRestart }: StartMenu
           />
 
           <MenuDivider />
+
+          {/* Back to the rest of the site */}
+          <TopItem
+            icon="🌊"
+            label="Back to the Blog"
+            shortcut="b"
+            onClick={onLeave}
+            onMouseEnter={() => handleEnter("leave")}
+            onMouseLeave={handleLeave}
+          />
 
           {/* Restart */}
           <TopItem

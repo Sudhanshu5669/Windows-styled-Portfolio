@@ -1,6 +1,8 @@
-import { agentsTextResponse } from '@/src/config/agentsText';
+import { agentsText } from '@/src/config/agentsText';
 
-// Same content as /agents.txt, at the llms.txt path many AI tools look for.
-export function GET(request: Request) {
-  return agentsTextResponse(request);
-}
+// The whole site as plain text, for AI agents.
+export const dynamic = 'force-static';
+
+export const GET = () =>
+  // Not text/markdown: people can click through to this too, and browsers download that.
+  new Response(agentsText(), { headers: { 'Content-Type': 'text/plain; charset=utf-8' } });

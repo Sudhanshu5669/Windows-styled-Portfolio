@@ -1,7 +1,41 @@
-import type { NextConfig } from "next";
+import type { NextConfig } from 'next';
+
+const pages = ['/', '/experience', '/projects', '/blogs'];
+const post = '/blogs/:slug([^/.]+)';
+
+// AI agents often ask for Markdown and accept HTML as a second choice.
+const wantsMarkdown = [{ type: 'header' as const, key: 'accept', value: '.*text/markdown.*' }];
 
 const nextConfig: NextConfig = {
-  /* config options here */
+  compiler: {
+    styledComponents: true, // only the Windows 95 desktop uses it
+  },
+
+  experimental: {
+    // Makes app/global-not-found.tsx the 404 page. The usual not-found file would add
+    // the 404, its styles and its scripts to every page, the Windows 95 desktop included.
+    globalNotFound: true,
+  },
+
+  // Every page tells agents about /llms.txt before they have read a byte of HTML.
+  headers: async () =>
+    [...pages, post].map(source => ({
+      source,
+      headers: [
+        { key: 'Link', value: '</llms.txt>; rel="alternate"; type="text/plain", </llms.txt>; rel="llms-txt"' },
+        { key: 'X-Llms-Txt', value: '/llms.txt' },
+      ],
+    })),
+
+  rewrites: async () => ({
+    beforeFiles: [
+      { source: `${post}.md`, destination: '/md/:slug' },
+      { source: post, has: wantsMarkdown, destination: '/md/:slug' },
+      ...pages.map(source => ({ source, has: wantsMarkdown, destination: '/md' })),
+    ],
+    afterFiles: [],
+    fallback: [],
+  }),
 };
 
 export default nextConfig;

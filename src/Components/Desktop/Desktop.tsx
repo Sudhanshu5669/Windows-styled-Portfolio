@@ -1,7 +1,8 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from 'react';
-import { AppBar, Button, styleReset, Window } from 'react95';
+import { useState, useEffect, useRef } from 'react';
+import { AppBar, Button, styleReset } from 'react95';
+import type { Theme } from 'react95/dist/types';
 import styled, { createGlobalStyle, ThemeProvider } from 'styled-components';
 import Image from 'next/image';
 
@@ -36,7 +37,6 @@ import violetDark from 'react95/dist/themes/violetDark';
 import water from 'react95/dist/themes/water';
 
 import AppIcon from '@/src/Components/AppIcon/AppIcon';
-import Draggable from 'react-draggable';
 import WindowFrame from '@/src/Components/WindowFrame/WindowFrame';
 import Projects from '@/src/Components/Projects/Projects';
 import Clock from '@/src/Components/Clock/Clock';
@@ -53,19 +53,8 @@ import LeetCode from '@/src/Components/Leetcode/Leetcode';
 import About from '@/src/Components/About/About';
 import FullscreenPrompt from '@/src/Components/FullScreenPrompt/FullScreenPrompt';
 
-const GlobalStyles = createGlobalStyle<{ wallpaper: string }>`
+const GlobalStyles = createGlobalStyle`
   ${styleReset}
-
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('/fonts/ms_sans_serif.woff2') format('woff2');
-  }
-
-  @font-face {
-    font-family: 'ms_sans_serif';
-    src: url('/fonts/ms_sans_serif_bold.woff2') format('woff2');
-    font-weight: bold;
-  }
 
    html, body {
     margin: 0;
@@ -78,13 +67,8 @@ const GlobalStyles = createGlobalStyle<{ wallpaper: string }>`
 
   body {
     font-family: 'ms_sans_serif';
-    background-image: url(${props => props.wallpaper});
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
     height: 100vh;
     width: 100vw;
-    transition: background-image 0.2s ease-in-out;
   }
 `;
 
@@ -105,7 +89,7 @@ const Desktop = styled.div`
   z-index: 0; 
 `;
 
-const themeMap: Record<string, any> = {
+const themeMap: Record<string, Theme> = {
   original, ash, candy,
   cherry, coldGray,
   lilac, maple, marine, matrix, modernDark, molecule,
@@ -114,7 +98,7 @@ const themeMap: Record<string, any> = {
   tokyoDark, travel, vaporTeal, vermillion, violetDark, water
 };
 
-export default function App() {
+export default function DesktopApp() {
   const [themeName, setThemeName] = useState('original');
   const [wallpaper, setWallpaper] = useState('/images/wallpapers/Windows95setup4K.jpg');
 
@@ -164,6 +148,11 @@ export default function App() {
     window.location.reload();
   };
 
+  const handleLeave = () => {
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination -- a full page load, so the desktop's styles stay behind
+    window.location.assign('/blogs');
+  };
+
   // Icon Click Handlers
   const closeResume = () => setIsResumeOpen(false);
   const toggleSettings = () => setIsSettingsOpen(!isSettingsOpen);
@@ -180,7 +169,7 @@ export default function App() {
   if (isShutDown) {
     return (
       <ThemeProvider theme={themeMap[themeName]}>
-        <GlobalStyles wallpaper="" />
+        <GlobalStyles />
         <div style={{ 
           height: '100vh', width: '100vw', backgroundColor: 'black', 
           display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
@@ -190,6 +179,9 @@ export default function App() {
           <p style={{ color: '#ff8c00', opacity: 0.5, cursor: 'pointer', fontSize: '12px' }} onClick={handleRestart}>
             (Click here to reboot)
           </p>
+          <p style={{ color: '#ff8c00', opacity: 0.5, cursor: 'pointer', fontSize: '12px', marginTop: '8px' }} onClick={handleLeave}>
+            (Or here to go back to the blog)
+          </p>
         </div>
       </ThemeProvider>
     );
@@ -198,7 +190,8 @@ export default function App() {
   // NORMAL DESKTOP
   return (
     <ThemeProvider theme={themeMap[themeName]}>
-      <GlobalStyles wallpaper={wallpaper} />
+      <GlobalStyles />
+      {wallpaper && <Image src={wallpaper} alt="" fill sizes="100vw" preload style={{ objectFit: 'cover' }} />}
       
       <Desktop onClick={() => setIsStartMenuOpen(false)}>
         {/* ICONS GO HERE */}
@@ -207,11 +200,12 @@ export default function App() {
         <AppIcon title='Clock' path='/images/clock.png' onDoubleClick={toggleclock} />
         <AppIcon title='Settings' path='/images/settings.png' onDoubleClick={toggleSettings} />
         <AppIcon title='Contacts' path='/images/contact.png' onDoubleClick={toggleContacts} />
-        <AppIcon title='Minesweeper' path='images/minesweeper.svg' onDoubleClick={toggleMine} />
-        <AppIcon title='cmd' path='images/cmd2.png' onDoubleClick={toggleTerminal} />
-        <AppIcon title='Winamp' path='images/winamp.png' onDoubleClick={toggleAmp}></AppIcon>
-        <AppIcon title='Leetcode' path='images/leetcode.png' onDoubleClick={toggleLeet}></AppIcon>
-        <AppIcon title='About.txt' path='images/Notepad95.svg' onDoubleClick={toggleAbout}></AppIcon>
+        <AppIcon title='Minesweeper' path='/images/minesweeper.png' onDoubleClick={toggleMine} />
+        <AppIcon title='cmd' path='/images/cmd2.png' onDoubleClick={toggleTerminal} />
+        <AppIcon title='Winamp' path='/images/winamp.png' onDoubleClick={toggleAmp}></AppIcon>
+        <AppIcon title='Leetcode' path='/images/leetcode.png' onDoubleClick={toggleLeet}></AppIcon>
+        <AppIcon title='About.txt' path='/images/Notepad95.svg' onDoubleClick={toggleAbout}></AppIcon>
+        <AppIcon title='Back to blog' path='/icon.svg' onDoubleClick={handleLeave} />
       </Desktop>
       <FullscreenPrompt></FullscreenPrompt>
 
@@ -219,6 +213,7 @@ export default function App() {
       {isResumeOpen && (
         <WindowFrame title="resume.exe" pdfPath="/files/resume.pdf" onClose={closeResume}>
           <iframe 
+            title="Resume"
             src="/files/resume.pdf#toolbar=0" 
             width="100%" 
             height="100%" 
@@ -258,6 +253,7 @@ export default function App() {
               onLaunch={handleLaunch} 
               onShutDown={() => setIsShutDown(true)} 
               onRestart={handleRestart} 
+              onLeave={handleLeave}
             />
           )}
 
@@ -271,7 +267,7 @@ export default function App() {
             }}
             style={{ width: '100px', margin: '2px', display: 'flex', gap: '6px', fontWeight: isStartMenuOpen ? 'bold' : 'normal' }}
           >
-            <img src="/images/windows95.png" alt="start" width={20} height={20} />
+            <Image src="/images/windows95.png" alt="" width={20} height={20} />
             Start
           </Button>
         </div>

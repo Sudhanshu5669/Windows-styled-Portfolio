@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import Draggable from 'react-draggable';
 import styled, { createGlobalStyle, keyframes } from 'styled-components';
 import { profile } from '@/src/config/profile';
@@ -41,14 +41,9 @@ const sunken = `
   border-bottom: 1px solid ${W.white};
   box-shadow: -1px -1px 0 0 ${W.black}, 1px 1px 0 0 ${W.grayLight};
 `;
-const flat = `
-  border: 1px solid ${W.grayDark};
-`;
 
 // ─── Global Win95 Font ────────────────────────────────────────────────────────
 const GlobalStyle = createGlobalStyle`
-  @import url('https://fonts.googleapis.com/css2?family=VT323&display=swap');
-  
   * { box-sizing: border-box; }
   
   .w95-font {
@@ -409,11 +404,20 @@ const Win95Hr = () => (
 // ─── Main Component ───────────────────────────────────────────────────────────
 interface InternetProps { onClose: () => void; }
 
+/** The parts of GitHub's answer that are shown. */
+interface Repo {
+  id: number;
+  name: string;
+  html_url: string;
+  language: string | null;
+  description: string | null;
+}
+
 export default function InternetExplorer({ onClose }: InternetProps) {
   const nodeRef = useRef(null);
   const [activeSite, setActiveSite] = useState('home');
   const [urlInput, setUrlInput]     = useState('file://C:/Portfolio/home.html');
-  const [repos, setRepos]           = useState<any[]>([]);
+  const [repos, setRepos]           = useState<Repo[]>([]);
   const [isLoadingRepos, setIsLoadingRepos] = useState(false);
   const [status, setStatus]         = useState('Done');
 
@@ -426,32 +430,33 @@ export default function InternetExplorer({ onClose }: InternetProps) {
     { id: 'mail',     label: 'Email Me', icon: '✉️', url: `mailto:${profile.links.email}` },
   ];
 
-  const navigateTo = (id: string, url: string) => {
-    setStatus('Opening page...');
-    setActiveSite(id);
-    setUrlInput(url);
-    setTimeout(() => setStatus('Done'), 600);
-  };
-
-  useEffect(() => {
-    if (activeSite !== 'github') return;
+  const loadRepos = async () => {
     setIsLoadingRepos(true);
     setStatus('Connecting to GitHub servers...');
-    (async () => {
-      try {
-        const res = await fetch(
-          `https://api.github.com/users/${githubUsername}/repos?sort=updated&per_page=10`,
-          { headers: { Accept: 'application/vnd.github.v3+json' } }
-        );
-        if (res.ok) setRepos(await res.json());
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setIsLoadingRepos(false);
-        setStatus('Done');
-      }
-    })();
-  }, [activeSite]);
+    try {
+      const res = await fetch(
+        `https://api.github.com/users/${githubUsername}/repos?sort=updated&per_page=10`,
+        { headers: { Accept: 'application/vnd.github.v3+json' } }
+      );
+      if (res.ok) setRepos(await res.json());
+    } catch (e) {
+      console.error(e);
+    } finally {
+      setIsLoadingRepos(false);
+      setStatus('Done');
+    }
+  };
+
+  const navigateTo = (id: string, url: string) => {
+    setActiveSite(id);
+    setUrlInput(url);
+    if (id === 'github') {
+      loadRepos();
+      return;
+    }
+    setStatus('Opening page...');
+    setTimeout(() => setStatus('Done'), 600);
+  };
 
   return (
     <>
@@ -528,6 +533,7 @@ export default function InternetExplorer({ onClose }: InternetProps) {
                   <div style={{ textAlign: 'center', marginBottom: 12 }}>
                     <h1>Welcome to My World Wide Web Page!</h1>
                     <p><em>Best viewed in Internet Explorer 4.0 at 800×600 resolution.</em></p>
+                    {/* eslint-disable-next-line @next/next/no-img-element -- hosted by someone else */}
                     <img
                       src="https://web.archive.org/web/20091028141931/http://geocities.com/Heartland/Prairie/3616/newunder.gif"
                       alt="Under Construction"
@@ -599,6 +605,7 @@ export default function InternetExplorer({ onClose }: InternetProps) {
 
                   <h2>Contribution Graph</h2>
                   <div className="inset-box">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- hosted by someone else */}
                     <img
                       src={`https://ghchart.rshah.org/000080/${githubUsername}`}
                       alt="GitHub contribution chart"
@@ -620,7 +627,7 @@ export default function InternetExplorer({ onClose }: InternetProps) {
                   <div className="section-header">📋 LINKEDIN — THE PROFESSIONAL NETWORK</div>
                   <MarqueeBox>
                     <MarqueeInner>
-                      ★ Let's connect! ★ Open to opportunities ★ Full Stack Developer ★ Building cool stuff ★
+                      ★ Let&apos;s connect! ★ Open to opportunities ★ Full Stack Developer ★ Building cool stuff ★
                     </MarqueeInner>
                   </MarqueeBox>
 
