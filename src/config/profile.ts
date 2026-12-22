@@ -35,18 +35,18 @@ export interface Education {
 
 export const profile = {
   /** Bump this whenever you edit the file. Shown in /llms.txt. */
-  lastUpdated: '2026-12-22',
+  lastUpdated: '2026-12-23',
 
   name: 'Sudhanshu Bhartiya',
   firstName: 'Sudhanshu',
-  role: 'Full Stack Developer Intern',
+  role: 'Software Engineer Intern',
   company: 'Bajaj Finserv Health',
   headline: 'Full-stack developer building robust web apps & keeping the 90s alive.',
   status: 'Open to opportunities',
 
   /** Under your name on the front page. Keep it to about 20 words. */
   intro:
-    'Full-stack developer intern at Bajaj Finserv Health, building robust web apps and keeping the 90s alive. Open to opportunities.',
+    'Software engineer intern at Bajaj Finserv Health, building robust web apps and keeping the 90s alive. Open to opportunities.',
 
   /** The front page, one entry per section. The first one needs no heading. */
   about: [
@@ -65,13 +65,14 @@ export const profile = {
 
   experience: [
     {
-      title: 'Full Stack Developer Intern',
+      title: 'Software Engineer Intern',
       company: 'Bajaj Finserv Health',
       period: 'May 2026 - Present',
       highlights: [
-        'Contributing to highly interactive web applications using Next.js',
-        'Optimizing database queries and API endpoints for improved performance',
-        'Collaborating in agile sprints with design teams to ship quality features',
+        'Built a model-agnostic voice pipeline with 250+ model combinations across STT, LLM and TTS, cutting voicebot cost by 60% and improving quality and latency',
+        'Built a regex-based token optimizer that cut LLM token usage by about 25 to 30% with zero context loss',
+        'Built a distributed backend for claims automation that processes 100,000+ claims and 200,000 to 400,000 documents a day',
+        'Designed it for peaks of 1,000,000 claims a day across a multi-VM cluster, with load balancing and fault tolerance',
       ],
     },
   ] as Experience[],
@@ -82,11 +83,15 @@ export const profile = {
       school: 'Chitkara University',
       place: 'Baddi, Himachal Pradesh',
       period: 'Aug 2023 - May 2027',
-      note: 'CGPA 9.14',
+      note: 'CGPA 9.22',
     },
   ] as Education[],
 
   hackathons: [
+    {
+      name: 'Generational Hacks 2026',
+      note: "Second runner-up, with a web crawler that works without any LLM. From a single point of contact it uncovers someone's personal information and digital footprint, and then helps them erase it.",
+    },
     {
       name: 'Adobe India Hackathon',
       note: 'Took an idea to a prototype with a team, then presented it, all inside the time limit.',
@@ -108,16 +113,34 @@ export const profile = {
 
   // Grouped skills. Used by the front page, the desktop and /llms.txt.
   skills: [
-    { label: 'Languages',  items: ['C++', 'Java', 'C', 'JavaScript', 'TypeScript', 'Python'] },
+    { label: 'Languages',  items: ['C++', 'Java', 'C', 'JavaScript', 'Rust', 'TypeScript', 'Python', 'Go'] },
     { label: 'Frontend',   items: ['React', 'Next.js', 'Tailwind CSS'] },
     { label: 'Mobile',     items: ['React Native', 'Flutter'] },
-    { label: 'Backend',    items: ['Node.js', 'Express', 'PostgreSQL', 'MySQL', 'MongoDB', 'Drizzle ORM'] },
+    { label: 'Backend',    items: ['Node.js', 'Express', 'FastAPI', 'Hono', 'Kafka', 'PostgreSQL', 'MySQL', 'MongoDB', 'Drizzle ORM'] },
     { label: 'AI / Data',  items: ['LangChain', 'Qdrant'] },
-    { label: 'Toolchain',  items: ['Git', 'Docker', 'Vercel'] },
+    { label: 'Toolchain',  items: ['Linux', 'Git', 'Docker', 'Vercel'] },
     { label: 'Core',       items: ['DSA', 'OOP', 'REST APIs', 'SQL', 'Operating Systems', 'Computer Networks', 'DBMS'] },
   ],
 
   projects: [
+    {
+      name: 'devstory',
+      description:
+        "Turns a coding agent's work into tickets on a live board, and every finished ticket into a lesson. Lessons are paced to your skill level, plans without research get sent back, and it works with Claude Code, Codex, Gemini CLI, Antigravity and Cursor.",
+      stack: ['Node.js', 'MCP', 'npm'],
+      url: 'https://github.com/Sudhanshu5669/dev-story',
+      icon: '📋',
+      type: 'Open-source MCP server',
+    },
+    {
+      name: 'Applier-2',
+      description:
+        "Works out why you'd get a job, and what to show the company. It reads your GitHub, LeetCode, Codeforces, LinkedIn and resume, scores a job one requirement at a time, and traces every claim back to its source.",
+      stack: ['Python', 'ONNX', 'Hugging Face', 'pgvector', 'hybrid search', 'cross-encoder reranking'],
+      url: 'https://github.com/Sudhanshu5669/applier-2',
+      icon: '🎯',
+      type: 'CLI tool',
+    },
     {
       name: 'DocChat RAG',
       description:

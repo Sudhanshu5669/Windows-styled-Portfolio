@@ -1,3 +1,4 @@
+import { cross, unit } from '../maths';
 import type { Stipple, Vec3 } from '../stipple';
 
 // The five Platonic solids, worked out from their corners alone.
@@ -33,13 +34,6 @@ export interface Solid {
 
 const dot = (a: Vec3, b: Vec3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0],
-];
-const unit = (v: Vec3): Vec3 => {
-  const l = Math.hypot(v[0], v[1], v[2]);
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
 
 /** Solid number `i`, scaled so its corners sit `radius` from the centre. */
 export function solid(i: number, radius: number): Solid {

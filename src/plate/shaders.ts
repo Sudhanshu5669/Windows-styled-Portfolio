@@ -7,7 +7,7 @@ import { MAX_HIDE, RANGE } from './stipple';
 const f = (x: number) => x.toFixed(4);
 
 /** How many blocks of text the dots can keep clear of at once. */
-export const MAX_TEXT = 8;
+export const MAX_TEXT = 10;
 
 const MOVE_HEAD = /* glsl */ `#version 300 es
 precision highp float;
@@ -32,6 +32,9 @@ out vec4 v_vel;
 
 const vec3 LIGHT = vec3(-.46, .70, .54);
 vec4 live;
+bool past; // working out where the dot was a frame ago, rather than where it is
+float loose = 1.; // how easily the pointer moves the dot, which a figure can change
+float grip = 1.; // and how firmly the dot is held to its place. At 0 it stays where it is
 
 // One mark on the page. lit: 0 in shadow .. 1 in full light, or -1 for a line
 // that is equally strong in both themes. weight: 0 hides the mark.
@@ -42,6 +45,7 @@ float tone() { return float(a_info.y) / 255.; }
 float order() { return float(a_info.w); }
 vec3 rest() { return a_rest.xyz * ${f(RANGE)}; }
 mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
+vec3 toEye(vec3 p) { return normalize(u_at + vec3(0., 0., u_dist) * u_cam - p); }
 
 // Light on a surface, softened so shadows keep some dots in them.
 float shade(vec3 n) { return smoothstep(-.35, 1., dot(n, LIGHT)); }
@@ -57,8 +61,10 @@ float strength(Mark m) {
 
 void main() {
   live = u_lived;
+  past = true;
   Mark was = place(u_time - u_dt);
   live = u_live;
+  past = false;
   Mark now = place(u_time);
   vec3 off = a_pos.xyz - was.p, vel = a_vel.xyz;
   float ink = strength(now);
@@ -72,7 +78,7 @@ void main() {
 
   // After a page change the dots drift for a moment, then find their places.
   float settle = smoothstep(0., 1., (u_since - a_rand.x * .5) / .95);
-  float pull = mix(2.5, 90., settle * settle), drag = mix(2.4, 17., settle);
+  float pull = mix(2.5, 90., settle * settle) * grip, drag = mix(2.4, 17., settle);
   vec3 force = -pull * off - drag * vel;
   vec3 q = a_pos.xyz * 1.7 + a_rand.yzw;
   force += (1. - settle) * 3.2 * vec3(sin(q.y * 2.3 + u_time), cos(q.x * 1.9 - u_time), sin((q.x + q.y) * 1.3));
@@ -81,11 +87,11 @@ void main() {
   vec3 view = u_cam * (a_pos.xyz - u_at);
   vec2 away = view.xy * u_dist / (u_dist - view.z) - u_pointer.xy;
   float near = exp(-dot(away, away) / (u_pointer.z * u_pointer.z));
-  force += transpose(u_cam) * vec3(away / (length(away) + 1e-3) * near * u_pointer.w, 0.);
+  force += transpose(u_cam) * vec3(away / (length(away) + 1e-3) * near * u_pointer.w * loose, 0.);
 
   vel += force * u_dt;
   off += vel * u_dt;
-  float follow = 1. - exp(-u_dt * 9.);
+  float follow = (1. - exp(-u_dt * 9.)) * grip;
   v_pos = vec4(now.p + off, mix(a_pos.w, ink, follow));
   v_vel = vec4(vel, mix(a_vel.w, now.accent, follow));
 }
@@ -112,6 +118,7 @@ uniform float u_dist;
 uniform vec4 u_frame; // xy world-to-clip scale, z device pixels per world unit, w largest dot radius in device pixels
 uniform vec4 u_canvas; // xy middle of the drawing in clip space, zw size of the canvas in CSS pixels
 uniform vec4 u_text[${MAX_TEXT}]; // blocks of text: xy middle, zw half the size, in CSS pixels
+uniform float u_room; // how far from those the dots begin to shrink
 uniform bool u_hide;  // first pass: lay down invisible discs that hide what is behind a surface
 
 flat out float v_radius;
@@ -132,7 +139,7 @@ void main() {
     // ...and around text, the way an engraver leaves room for the title.
     vec2 px = (vec2(at.x, -at.y) * .5 + .5) * u_canvas.zw;
     for (int i = 0; i < ${MAX_TEXT}; i++) {
-      radius *= smoothstep(6., 48., length(max(abs(px - u_text[i].xy) - u_text[i].zw, 0.)));
+      radius *= smoothstep(u_room / 8., u_room, length(max(abs(px - u_text[i].xy) - u_text[i].zw, 0.)));
     }
   }
   v_radius = radius;

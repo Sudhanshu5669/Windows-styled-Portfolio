@@ -16,7 +16,7 @@ export default function BlogsPage() {
     <>
       <div className="intro">
         <h1>Blogs</h1>
-        <p className="mt-3 text-[1.375rem] leading-snug text-soft">
+        <p className="mt-3 text-lead text-soft">
           Notes on the things I build and the ideas that got me there.
         </p>
       </div>
@@ -26,7 +26,7 @@ export default function BlogsPage() {
           {posts.length === 0 && <p>Nothing published yet.</p>}
           {posts.map(post => (
             <article key={post.slug}>
-              <p className="flex justify-between gap-6 text-lg text-soft">
+              <p className="flex justify-between gap-6 text-small text-soft">
                 <time dateTime={post.date}>{readableDate(post.date)}{post.draft && ', draft'}</time>
                 <span>{minutes(post)} min read</span>
               </p>

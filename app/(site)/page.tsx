@@ -5,7 +5,7 @@ import JsonLd from '@/src/site/JsonLd';
 import { pageMeta } from '@/src/site/meta';
 import { typeset } from '@/src/site/typeset';
 
-export const metadata = pageMeta({ path: '/', description: profile.intro, figure: 'ship' });
+export const metadata = pageMeta({ path: '/', description: profile.intro, figure: 'monitor' });
 
 const person = {
   '@type': 'Person',
@@ -24,10 +24,10 @@ export default function AboutPage() {
     <>
       <div className="intro">
         <h1>
-          <span className="mb-1 block text-2xl leading-snug font-normal tracking-normal text-soft">Hey, I’m</span>
+          <span className="hello">Hey, I’m</span>
           {profile.name}.
         </h1>
-        <p className="mt-4 text-[1.375rem] leading-snug text-soft">{typeset(profile.intro)}</p>
+        <p className="mt-4 text-lead text-soft">{typeset(profile.intro)}</p>
         <div className="mt-6 flex w-fit flex-wrap gap-3">
           <a href={`mailto:${profile.links.email}`} className="button button-solid">Email me</a>
           <a href={profile.links.resume} className="button">Resume</a>

@@ -4,6 +4,8 @@
 // Everything is packed into 16 bytes per dot, so a full-size drawing is a
 // 256 KB buffer that is built once and never touched again by the CPU.
 
+import { clamp } from './maths';
+
 export type Vec3 = readonly [number, number, number];
 
 /** Positions are stored as int16 over [-RANGE, RANGE]. */
@@ -22,6 +24,11 @@ export interface DotOptions {
   /** Two spare parameters in [-1, 1]. */
   a?: number;
   b?: number;
+  /**
+   * What to store instead of the position, for dots whose place the shader works out from
+   * something else. The position then only says where in the picture they will turn up.
+   */
+  store?: Vec3;
 }
 
 /** Dots in a full-size drawing. Small screens get fewer. */
@@ -30,14 +37,15 @@ export const FULL_SIZE = 16000;
 /** Widest `hide` a dot can have, in world units. */
 export const MAX_HIDE = 0.16;
 
-const clamp = (x: number, lo: number, hi: number) => (x < lo ? lo : x > hi ? hi : x);
-
 // The number formats a dot is packed into.
 const int16 = (x: number) => Math.round(clamp(x, -1, 1) * 32767);
 const int8 = (x: number) => Math.round(clamp(x, -1, 1) * 127);
 const uint8 = (x: number) => Math.round(clamp(x, 0, 1) * 255);
 
 const FLAT: Vec3 = [0, 0, 0];
+
+/** One number for a place in the picture, to sort by: from left to right in strips, and upwards in each. */
+const place = (x: number, y: number) => Math.floor((x + 1.4) * 9) * 10 + y / RANGE;
 
 /** Seeded random numbers: every visitor gets the same drawing, and tests repeat. */
 export function seeded(seed: number): () => number {
@@ -54,12 +62,15 @@ export class Stipple {
   readonly count: number;
   readonly rand: () => number;
   private readonly view: DataView;
+  /** Where each dot turns up in the picture, as one number to sort by. */
+  private readonly keys: Float32Array;
   private used = 0;
 
   constructor(count: number, seed: number) {
     this.count = count;
     this.rand = seeded(seed);
     this.view = new DataView(new ArrayBuffer(count * STRIDE));
+    this.keys = new Float32Array(count);
   }
 
   get left(): number {
@@ -77,12 +88,13 @@ export class Stipple {
 
   dot(part: number, p: Vec3, o: DotOptions = {}): void {
     if (this.used >= this.count) return;
+    this.keys[this.used] = place(p[0], p[1]);
     const at = this.used++ * STRIDE;
     const v = this.view;
-    const n = o.n ?? FLAT;
-    v.setInt16(at, int16(p[0] / RANGE), true);
-    v.setInt16(at + 2, int16(p[1] / RANGE), true);
-    v.setInt16(at + 4, int16(p[2] / RANGE), true);
+    const n = o.n ?? FLAT, [x, y, z] = o.store ?? p;
+    v.setInt16(at, int16(x / RANGE), true);
+    v.setInt16(at + 2, int16(y / RANGE), true);
+    v.setInt16(at + 4, int16(z / RANGE), true);
     v.setInt16(at + 6, int16(o.a ?? 0), true);
     v.setInt8(at + 8, int8(n[0]));
     v.setInt8(at + 9, int8(n[1]));
@@ -136,24 +148,33 @@ export class Stipple {
   }
 
   /**
+   * For drawings that have their first `shared` dots in common. The others are sorted as if they were
+   * spread evenly over a box, whatever they draw. So the common ones end up in the same place in line
+   * every time, and don't move when one of these drawings turns into another.
+   */
+  keep(shared: number, halfWidth: number, halfHeight: number): void {
+    const own = this.keys.subarray(shared, this.used);
+    const spread = own.map((_, i) => {
+      const [a, b] = this.even(i);
+      return place((a * 2 - 1) * halfWidth, (b * 2 - 1) * halfHeight);
+    }).sort();
+    const order = Uint32Array.from(own, (_, i) => i).sort((a, b) => own[a] - own[b]);
+    order.forEach((dot, i) => { own[dot] = spread[i]; });
+  }
+
+  /**
    * The finished buffer, ordered so that dot i sits in roughly the same part of
    * the picture in every figure. When one drawing turns into another the dots
    * then flow across instead of exploding through each other.
    */
   finish(): ArrayBuffer {
-    const { count, view } = this;
+    const { count, view, keys } = this;
     if (this.used !== count) {
       throw new Error(`Figure used ${this.used} of ${count} dots`);
     }
-    const key = new Float32Array(count);
-    for (let i = 0; i < count; i++) {
-      const x = view.getInt16(i * STRIDE, true) / 32767;
-      const y = view.getInt16(i * STRIDE + 2, true) / 32767;
-      key[i] = Math.floor((x * RANGE + 1.4) * 9) * 10 + y;
-    }
     const order = new Uint32Array(count);
     for (let i = 0; i < count; i++) order[i] = i;
-    order.sort((a, b) => key[a] - key[b]);
+    order.sort((a, b) => keys[a] - keys[b]);
 
     const from = new Uint32Array(view.buffer);
     const to = new Uint32Array(from.length);

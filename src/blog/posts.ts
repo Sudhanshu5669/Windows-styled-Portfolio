@@ -8,7 +8,7 @@ import { typeset } from '../site/typeset';
 // They are read while the site is being built, so none of this reaches visitors.
 
 const FOLDER = path.join(process.cwd(), 'content/blog');
-const FIGURES: readonly SceneName[] = ['ship', 'sisyphus', 'cave', 'river', 'abyss'];
+const FIGURES: readonly SceneName[] = ['monitor', 'krishna', 'ship', 'sisyphus', 'cave', 'river', 'abyss'];
 
 export interface Post {
   slug: string;

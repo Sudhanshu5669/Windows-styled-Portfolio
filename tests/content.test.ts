@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import zlib from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { allPosts } from '../src/blog/posts';
 import { agentsText, postText } from '../src/config/agentsText';
@@ -9,6 +10,20 @@ import { CAPTIONS } from '../src/site/scenes';
 
 const inPublic = (path: string) => fs.existsSync(`public${path}`);
 
+/** Everything a PDF from LaTeX says, without the spaces. */
+function wordsIn(path: string): string {
+  const streams = fs.readFileSync(path, 'latin1').matchAll(/stream\r?\n([^]*?)\r?\nendstream/g);
+  return [...streams].map(([, stream]) => {
+    try {
+      const page = zlib.inflateSync(Buffer.from(stream, 'latin1')).toString('latin1');
+      // A line of text is a list of pieces and the gaps between them: [(Pune,)-333(Maharash)28(tra)]TJ
+      return page.includes(']TJ') ? [...page.matchAll(/\(((?:\\.|[^\\()])*)\)/g)].map(([, piece]) => piece).join('') : '';
+    } catch {
+      return ''; // not a page
+    }
+  }).join('');
+}
+
 describe('links to our own pages and files work', () => {
   const known = new Set<string>([
     ...pages.map(page => page.path), ...allPosts().map(post => `/blogs/${post.slug}`), '/windows', '/llms.txt',
@@ -16,6 +31,13 @@ describe('links to our own pages and files work', () => {
 
   test('the resume is there', () => {
     expect(inPublic(profile.links.resume)).toBe(true);
+  });
+
+  // Everyone can read it, so it has to be a copy without one.
+  test('the resume has no phone number on it', () => {
+    const words = wordsIn(`public${profile.links.resume}`);
+    expect(words, 'this test can only read a PDF from LaTeX').toContain(profile.firstName);
+    expect(words).not.toMatch(/(\d-?){10}/);
   });
 
   test.each(allPosts().map(post => [post.slug, post]))('in %s', (_, post) => {

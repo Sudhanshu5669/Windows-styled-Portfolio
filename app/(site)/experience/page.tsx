@@ -14,7 +14,7 @@ export default function ExperiencePage() {
     <>
       <div className="intro">
         <h1>Experience</h1>
-        <p className="mt-3 text-[1.375rem] leading-snug text-soft">
+        <p className="mt-3 text-lead text-soft">
           Where I’ve worked, what I’ve studied, and what I’ve pushed uphill along the way.
         </p>
       </div>
@@ -80,7 +80,7 @@ function Entry({ title, place, period, note, children }: EntryProps) {
   return (
     <article className="mt-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6">
-        <h3 className="text-[1.375rem] leading-snug font-semibold">{title}</h3>
+        <h3 className="text-lead font-semibold">{title}</h3>
         {period && <p className="text-soft">{period}</p>}
       </div>
       {place && (

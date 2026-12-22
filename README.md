@@ -1,6 +1,6 @@
 # Portfolio
 
-My portfolio: four pages, one typeface, and a drawing on every page made of 16,000 dots. Somewhere in the blog there is also a complete Windows 95 desktop.
+My portfolio: four pages, two typefaces, and a drawing on every page made of 16,000 dots. Somewhere in the blog there is also a complete Windows 95 desktop.
 
 Built with Next.js, React, Tailwind CSS and plain WebGL2.
 
@@ -19,7 +19,7 @@ npm run check    # lint, tests and a production build. Run it before pushing.
 | To change | Edit |
 | --- | --- |
 | Anything about me: jobs, projects, skills, links | `src/config/profile.ts` |
-| The resume | Replace `public/files/resume.pdf` |
+| The resume | Replace `public/files/resume.pdf`, with a copy that has no phone number on it |
 | A blog post | `content/blog/` |
 
 Everything reads from `profile.ts`: the pages, the old desktop, `/llms.txt` and what search engines are told. Change it there and it changes everywhere.
@@ -40,33 +40,45 @@ draft: true
 The post, in Markdown.
 ```
 
-`figure` picks its drawing: `ship`, `sisyphus`, `cave`, `river` or `abyss`. Take out `draft: true` to publish it. If something is wrong with a file, the build stops and says what.
+`figure` picks its drawing: `monitor`, `krishna`, `ship`, `sisyphus`, `cave`, `river` or `abyss`. Take out `draft: true` to publish it. If something is wrong with a file, the build stops and says what.
 
 ## The drawings
 
-They live in `src/plate`. Each one is a file in `figures/` with two parts:
+They live in `src/plate`. Each one is a file in `figures/`, or a folder if it's a large one, with two parts:
 
 - `build` lays out the dots: where each one belongs, and which way its surface faces.
 - `glsl` says where a dot should be at any moment.
+
+Living things also have a skeleton (`rig.ts`). Every frame the figure says where the joints are, and the graphics card hangs the dots on them. `limb.ts` has the ways to draw on a limb: fill it in, outline it, cover it in scales, or put a line on it. How Krishna dances is in `figures/krishna/dance.ts`, worked out from the beat alone, so the tests can look at any moment of it. What is loose on him is different: `wind.ts` simulates how cloth, hair and feathers move in the wind, and `figures/krishna/wind.ts` says how hard it blows and how heavy everything is.
+
+The wind on Krishna blows to the left. To turn it round, put `NEXT_PUBLIC_WIND_DIRECTION=right` in `.env`. His clothes, his hair and his feather will all fly that way.
+
+The monitor plays one short act after another, from a line of code down to the switches it runs on. An act is a file in `figures/monitor/acts/`. It draws a few things on a screen of 180 by 135 dots (`screen.ts` has the pen), and `pose(t)` says where they are `t` seconds after the start. Its place in the list in `acts/index.ts` is its place in the show. What the acts say has to be true: the network really reads the digits, the path really is the shortest, and the tests check it. The name on the casing is in `casing.ts`.
 
 The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the spring that pulls dots into place and the shading. Dots mark the shadows in the light theme and the light in the dark one.
 
 | Page | Drawing | Try |
 | --- | --- | --- |
-| About | The Ship of Theseus | Switching the theme and watching the sail |
+| About | A monitor, and what's under its screen | Pressing it |
+| About, at the end | Krishna dancing on Kaliya | Pressing and holding |
 | Experience | Sisyphus | Pressing and holding |
 | Projects | Plato's cave | Pointing at a project |
 | Blogs | Heraclitus' river | Clicking what floats past |
 | 404 | Nietzsche's abyss | Moving the cursor |
-| Margins, once you scroll | The five solids | Pointing at a project |
+| Margins, while the drawing is out of sight | The five solids | Pointing at a project |
+| One of the blog posts | The Ship of Theseus | Switching the theme and watching the sail |
 
-`src/site/scenes.ts` decides which page gets which drawing, and holds the captions.
+`src/site/scenes.ts` decides which page gets which drawings, and holds the captions. A drawing stands next to the title, unless it's marked `last`: then it closes the page. One that's marked `boxed` has hard edges, so it gets a box of its own inside the column, which it shares with the title by the golden ratio. There is only one canvas, so a page can have several drawings but shows one at a time: the one that's in sight.
 
 A figure's `camera` is for a box of its own, which is what phones and tablets have. `beside` is what changes on a wide screen, where the drawing shares its box with the title. There the canvas lies behind the whole page, so that the dots can go to the margins. They always keep clear of text.
 
-The drawing never holds up the text. It loads after the page has settled, and stops when it's out of sight or the tab is hidden. With reduced motion it is one still picture, and without WebGL2 the page simply does without it.
+The drawing never holds up the text. It loads after the page has settled, and stops when it's out of sight or the tab is hidden. With reduced motion it is one still picture (the monitor still goes on when you press it), and without WebGL2 the page simply does without it.
 
 The link previews in `public/og` are pictures of the drawings, 1200 by 630. If you add or change a drawing, make a new one.
+
+## The typefaces
+
+Titles are in Jaini, which is drawn after a Jain manuscript from 1503, and everything else is in Mukta. `src/site/Shell.tsx` loads them. Their sizes are in `src/site/site.css`, and another typeface will need other ones: Jaini looks small for its size and Mukta large. Both can do Hindi too.
 
 ## The colours
 
@@ -94,3 +106,5 @@ It's at `/windows`, and its code is in `src/Components`. Two things on the site 
 ## Deploying
 
 It works on Vercel without any settings. Anywhere else, set `NEXT_PUBLIC_SITE_URL` to the site's address before building, so that links in `/llms.txt` and link previews are right.
+
+`.env` stays on your computer. If you turn the wind round, also set `NEXT_PUBLIC_WIND_DIRECTION` on Vercel, and deploy again.

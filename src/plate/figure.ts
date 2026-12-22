@@ -5,6 +5,10 @@ export interface Moment {
   /** Seconds the drawing has been watched. Stops while the tab is hidden. */
   time: number;
   dt: number;
+  /** Seconds since this drawing came on. */
+  since: number;
+  /** True for visitors who prefer reduced motion. They only get one picture at a time. */
+  still: boolean;
   /** Pointer in the drawing's own units, or null when it is elsewhere. */
   pointer: { x: number; y: number } | null;
   /** True while the visitor is pressing on the drawing. */
@@ -42,10 +46,23 @@ export interface Figure {
   beside?: Partial<Camera>;
   /** Draws on the whole canvas and stays put while the page scrolls. */
   everywhere?: boolean;
+  /**
+   * How far from text its dots begin to shrink, in CSS pixels. 48 unless it says otherwise, which suits
+   * soft drawings. One with hard edges would look bitten off, so it needs less.
+   */
+  room?: number;
   /** More numbers for the shader, four at a time (read as `u_data`). The faces of a solid, for example. */
   data?: Float32Array;
+  /** The joints of a rig (see rig.ts). `live` moves the first half, and the engine keeps the frame before in the second. */
+  joints?: Float32Array;
+  /** For a drawing with several scenes in it: which variant to go on with. Asked on every frame, before `live`. */
+  turn?(m: Moment): number;
+  /** How many variants `turn` goes through. */
+  variants?: number;
   /** Per-frame numbers for the shader, written into `out` (read as `live`). */
   live?(m: Moment, out: Float32Array): void;
+  /** Somebody clicked on it. */
+  tap?(): void;
   /** Something in the drawing that a real DOM element should sit on top of. */
   anchor?(time: number): Anchor;
 }

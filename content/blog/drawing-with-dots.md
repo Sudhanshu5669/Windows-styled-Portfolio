@@ -5,7 +5,7 @@ description: How the drawings on this site work, and why there is no 3D library 
 figure: cave
 ---
 
-Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 9,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next.
+Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next.
 
 There is no 3D library involved. It's plain WebGL2 and some shader code, because a portfolio shouldn't make your phone warm.
 
@@ -28,7 +28,7 @@ float size = mix(ink, chalk, dark);
 
 Each dot is 16 bytes: where it belongs, which way its surface faces, and what it's part of. That gets sent to the graphics card once.
 
-From then on the card does the work. For every frame it figures out where each dot should be, pulls the dot there with a small spring, and writes the answer back into its own memory. This is called transform feedback. JavaScript only sends a few numbers, like the time and where your cursor is. On my laptop that costs about a fifth of a millisecond per frame, and drawing the result takes the graphics card a little over one.
+From then on the card does the work. For every frame it figures out where each dot should be, pulls the dot there with a small spring, and writes the answer back into its own memory. This is called transform feedback. JavaScript only sends a few numbers, like the time and where your cursor is. Krishna and Kaliya need more than that, so for them it also sends a skeleton: where every joint is. For the monitor on the front page it's a list of everything on the screen. On my laptop that costs less than a third of a millisecond per frame, and drawing the result takes the graphics card a little over one.
 
 ## Nobody draws the shadow
 

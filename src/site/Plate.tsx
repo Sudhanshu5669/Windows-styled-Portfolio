@@ -6,16 +6,17 @@ import type { Engine, Palette } from '../plate/engine';
 import type { FigureName, SceneName } from '../plate/figures';
 import { CAPTIONS, LOST, SCENES, type Scene } from './scenes';
 
-// The drawing on every page. It lives in the shared layout, so it survives
+// The drawings on every page. They live in the shared layout, so they survive
 // navigation and one picture can turn into the next. The text never waits for
-// it: the engine is only fetched once the page has settled.
+// them: the engine is only fetched once the page has settled.
 //
-// On a wide screen the canvas lies behind the whole page (see site.css). Scroll
-// down and the dots leave the drawing for the margins, to make room for the text.
+// However many drawings a page has, there is one canvas, and the dots go to the drawing that is
+// in sight. On a wide screen the canvas lies behind the whole page (see site.css). While no
+// drawing is in sight, the dots stand in the margins there and leave the middle to the text.
 
 const PHONE = '(max-width: 47.99rem)';
 const STILL = '(prefers-reduced-motion: reduce)';
-/** With less than this much of the drawing left on screen, the dots go to the margins. */
+/** With less than this much of a drawing on screen, the dots go to the margins. */
 const ENOUGH = 0.4;
 
 function whenIdle(run: () => void): () => void {
@@ -44,41 +45,30 @@ function wordsIn(element: Element): Range {
   return range;
 }
 
-function draw(engine: Engine | null, { scene, solid, aside }: { scene: Scene; solid: number; aside: boolean }): void {
-  // A blog post is for reading, so there the margins stay empty.
-  if (aside && !scene.passing) engine?.show('elements');
-  else engine?.show(scene.figure, scene.figure === 'cave' ? solid : 0);
+interface Running {
+  engine: Engine;
+  canvas: HTMLCanvasElement;
+  plate: typeof import('../plate');
 }
 
-export default function Plate({ posts }: { posts: Record<string, Scene> }) {
+export default function Plate({ posts }: { posts: Record<string, readonly Scene[]> }) {
   const path = usePathname();
-  const scene = SCENES[path] ?? posts[path] ?? LOST;
-  const caption = CAPTIONS[scene.figure];
+  const scenes = SCENES[path] ?? posts[path] ?? LOST;
 
-  const figure = useRef<HTMLElement>(null);
-  const stage = useRef<HTMLDivElement>(null);
+  /** The box of every drawing on the page. */
+  const stages = useRef<(HTMLDivElement | null)[]>([]);
   const afloat = useRef<HTMLAnchorElement>(null);
-  const engine = useRef<Engine | null>(null);
-  /** What to draw: the page's own scene, or the solids in the margins once it is `aside`. */
-  const showing = useRef({ scene, solid: 0, aside: false });
-  const [note, setNote] = useState<{ figure: SceneName; text: string }>();
+  const [running, setRunning] = useState<Running>();
+  const [notes, setNotes] = useState<Partial<Record<SceneName, string>>>({});
 
-  // Runs before the start-up effect below, so that one knows what to draw.
+  // Start the engine.
   useEffect(() => {
-    showing.current.scene = scene;
-    showing.current.solid = 0;
-    draw(engine.current, showing.current);
-  }, [scene]);
-
-  useEffect(() => {
-    const box = stage.current!;
-    const column = figure.current!.parentElement!;
     const root = document.documentElement;
-    const stops: (() => void)[] = [];
-    let gone = false;
+    const box = stages.current[0]!, column = box.closest('main')!;
+    let gone = false, stop = () => {};
 
     async function start() {
-      const { createEngine, hold, noteFor } = await import('../plate');
+      const plate = await import('../plate');
       if (gone) return;
 
       // The engine throws its canvas away when it stops, so it always gets a new one.
@@ -86,12 +76,11 @@ export default function Plate({ posts }: { posts: Record<string, Scene> }) {
       canvas.setAttribute('aria-hidden', 'true');
       box.append(canvas);
       const still = matchMedia(STILL);
-      const made = createEngine(canvas, {
-        stage: box,
-        beside: () => getComputedStyle(box).getPropertyValue('--beside') === '1',
+      const engine = plate.createEngine(canvas, {
+        beside: box => getComputedStyle(box).getPropertyValue('--beside') === '1',
         column,
-        text: () => [...[...column.querySelectorAll('.intro > *')].map(wordsIn), ...column.querySelectorAll('figcaption > *, .body')],
-        dots: matchMedia(PHONE).matches ? 9000 : 16000,
+        text: () => [...[...column.querySelectorAll('.intro > *')].map(wordsIn), ...root.querySelectorAll('figcaption > *, .body, footer > *')],
+        dots: matchMedia(PHONE).matches ? 12000 : 16000,
         maxPixelRatio: 2,
         still: still.matches,
         palette: palette(),
@@ -106,86 +95,121 @@ export default function Plate({ posts }: { posts: Record<string, Scene> }) {
           }
         },
       });
-      if (!made) {
+      if (!engine) {
         canvas.remove();
         root.dataset.plate = 'off'; // site.css then gives the text the whole page
         return;
       }
-      engine.current = made;
-      draw(made, showing.current);
-
-      // Only a canvas behind the whole page has margins to go to.
-      const pageWide = () => getComputedStyle(canvas).position === 'fixed';
-      let enough = true;
-      const settle = () => {
-        const aside = !enough && pageWide();
-        if (aside === showing.current.aside) return;
-        showing.current.aside = aside;
-        draw(made, showing.current);
-      };
-      const sight = new IntersectionObserver(([{ intersectionRatio }]) => {
-        enough = intersectionRatio >= ENOUGH;
-        settle();
-      }, { threshold: ENOUGH });
-      sight.observe(box);
-      const size = new ResizeObserver(settle); // margins come and go with the size of the window
-      size.observe(canvas);
-
-      // On the projects page, pointing at a project (or tabbing to it) holds its solid up.
-      const point = (e: Event) => {
-        const solid = (e.target as Element).closest?.('[data-solid]')?.getAttribute('data-solid');
-        hold(solid ? Number(solid) : -1);
-        if (!solid) return;
-        showing.current.solid = Number(solid);
-        if (!showing.current.aside) draw(made, showing.current);
-      };
-      document.addEventListener('pointerover', point);
-      document.addEventListener('focusin', point);
-
-      const theme = new MutationObserver(() => made.setPalette(palette()));
+      const theme = new MutationObserver(() => engine.setPalette(palette()));
       theme.observe(root, { attributeFilter: ['data-theme'] });
-      const motion = () => made.setStill(still.matches);
+      const motion = () => engine.setStill(still.matches);
       still.addEventListener('change', motion);
-      const ticking = setInterval(() => {
-        const { figure } = showing.current.scene;
-        const text = still.matches ? '' : noteFor(figure, made.time);
-        setNote(old => (old?.figure === figure && old.text === text ? old : { figure, text }));
-      }, 400);
-
-      // Have the other drawings ready before anyone asks for them.
-      const others: FigureName[] = Object.values(SCENES).map(s => s.figure).filter(f => f !== showing.current.scene.figure);
-      if (pageWide()) others.unshift('elements');
-      let cancel = () => {};
-      const next = () => {
-        const other = others.shift();
-        if (!other) return;
-        made.prepare(other);
-        cancel = whenIdle(next);
-      };
-      const soon = setTimeout(next, 2500);
-
-      stops.push(() => {
-        clearTimeout(soon);
-        cancel();
-        clearInterval(ticking);
-        sight.disconnect();
-        size.disconnect();
-        document.removeEventListener('pointerover', point);
-        document.removeEventListener('focusin', point);
+      setRunning({ engine, canvas, plate });
+      stop = () => {
         theme.disconnect();
         still.removeEventListener('change', motion);
-        engine.current = null;
-        made.destroy();
+        setRunning(undefined);
+        engine.destroy();
         canvas.remove();
-      });
+      };
     }
 
-    stops.push(whenIdle(() => void start()));
+    const cancel = whenIdle(() => void start());
     return () => {
       gone = true;
-      stops.forEach(stop => stop());
+      cancel();
+      stop();
     };
   }, []);
+
+  // The canvas may have been in a drawing that went away with the last page.
+  useLayoutEffect(() => {
+    if (running && !running.canvas.isConnected) stages.current[0]!.append(running.canvas);
+  }, [running, scenes]);
+
+  // Decide what to draw.
+  useEffect(() => {
+    if (!running) return;
+    const { engine, canvas, plate: { hold, noteFor } } = running;
+    const boxes = scenes.map((_, i) => stages.current[i]!);
+    /** How much of each drawing is on screen. Empty before the first look. */
+    const seen: number[] = [];
+    /** Which one has the dots, and whether they are out in the margins instead. */
+    let active = 0, aside: boolean | undefined;
+    /** The solid that is held up to the fire, on the projects page. */
+    let solid = 0;
+
+    const draw = () => {
+      const { figure, passing } = scenes[active];
+      // A blog post is for reading, so there the margins stay empty.
+      if (aside && !passing) engine.show('elements', boxes[active]);
+      else engine.show(figure, boxes[active], figure === 'cave' ? solid : 0);
+    };
+    // Only a canvas behind the whole page has margins to go to.
+    const pageWide = () => getComputedStyle(canvas).position === 'fixed';
+    const settle = () => {
+      if (!seen.length) return;
+      const most = Math.max(...seen), wide = pageWide();
+      const next = most > seen[active] ? seen.indexOf(most) : active, away = wide && most < ENOUGH;
+      // Any other canvas is as large as its drawing, so it goes along.
+      if (!wide && canvas.parentElement !== boxes[next]) boxes[next].append(canvas);
+      if (next === active && away === aside) return;
+      active = next;
+      aside = away;
+      draw();
+    };
+    // Its first report comes right away, and starts the first drawing.
+    const sight = new IntersectionObserver(entries => {
+      for (const { target, intersectionRatio } of entries) seen[boxes.indexOf(target as HTMLDivElement)] = intersectionRatio;
+      settle();
+    }, { threshold: [0, 0.2, ENOUGH, 0.6, 0.8, 1] });
+    boxes.forEach(box => sight.observe(box));
+    const size = new ResizeObserver(settle); // margins come and go with the size of the window
+    size.observe(canvas);
+
+    // On the projects page, pointing at a project (or tabbing to it) holds its solid up.
+    const point = (e: Event) => {
+      const found = (e.target as Element).closest?.('[data-solid]')?.getAttribute('data-solid');
+      hold(found ? Number(found) : -1);
+      if (!found) return;
+      solid = Number(found);
+      if (!aside) draw();
+    };
+    document.addEventListener('pointerover', point);
+    document.addEventListener('focusin', point);
+
+    const still = matchMedia(STILL);
+    const ticking = setInterval(() => {
+      const { figure } = scenes[active];
+      // Without motion there is nothing to do or to wait for, except on the monitor.
+      const note = still.matches && figure !== 'monitor' ? '' : noteFor(figure, engine.time);
+      setNotes(old => (old[figure] === note ? old : { ...old, [figure]: note }));
+    }, 250);
+
+    // Have the other drawings ready before anyone asks for them, starting with what this page
+    // may need. Those that already are cost nothing.
+    const others = new Set<FigureName>([...scenes, ...Object.values(SCENES).flat()].map(scene => scene.figure));
+    if (pageWide()) others.add('elements');
+    let cancel = () => {};
+    const prepare = () => {
+      for (const other of others) {
+        if (!engine.prepare(other)) continue;
+        cancel = whenIdle(prepare);
+        return;
+      }
+    };
+    const soon = setTimeout(prepare, 2500);
+
+    return () => {
+      clearTimeout(soon);
+      cancel();
+      clearInterval(ticking);
+      sight.disconnect();
+      size.disconnect();
+      document.removeEventListener('pointerover', point);
+      document.removeEventListener('focusin', point);
+    };
+  }, [running, scenes]);
 
   // Pages slide in after a click, but not on the first load, where it would only
   // delay the text.
@@ -194,18 +218,22 @@ export default function Plate({ posts }: { posts: Record<string, Scene> }) {
     if (path !== first.current) document.documentElement.dataset.moved = '';
   }, [path]);
 
-  return (
-    <figure className="plate" ref={figure} data-figure={scene.figure} data-passing={scene.passing}>
-      <div className="stage" ref={stage}>
-        {scene.figure === 'river' && (
+  return scenes.map(({ figure, boxed, passing, last }, i) => (
+    // Not keyed by drawing: the first box stays when the page changes, and the canvas in it does too.
+    <figure key={i} className="plate" data-boxed={boxed} data-passing={passing} data-last={last}>
+      <div className="stage" ref={box => { stages.current[i] = box; }}>
+        {figure === 'monitor' && (
+          <button type="button" className="deeper" aria-label="Go a layer deeper" onClick={() => running?.engine.tap()} />
+        )}
+        {figure === 'river' && (
           // Not a <Link>: a full page load leaves this site's styles behind.
           <a ref={afloat} href="/windows" className="afloat" tabIndex={-1} aria-label="Something from 1995 is floating past. Climb in." />
         )}
       </div>
-      <figcaption key={scene.figure}>
-        <span><strong>{caption.title}.</strong> {caption.text}</span>
-        <span className="plate-note">{note?.figure === scene.figure ? note.text : ''}</span>
+      <figcaption key={figure}>
+        <span><strong>{CAPTIONS[figure].title}.</strong> {CAPTIONS[figure].text}</span>
+        <span className="plate-note">{notes[figure]}</span>
       </figcaption>
     </figure>
-  );
+  ));
 }

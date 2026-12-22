@@ -1,4 +1,5 @@
 import type { Anchor, Figure } from '../figure';
+import { mix, smooth } from '../maths';
 import type { Stipple, Vec3 } from '../stipple';
 
 // Heraclitus' river. Every dot is water on its way past, so the picture is
@@ -17,12 +18,6 @@ const NEAR = 1.75;
 /** Seconds for the window to float from the horizon to the reader. */
 export const DRIFT = 34;
 const WINDOW_LANE = 0.1;
-
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 
 // Shape of the river seen from above. Kept in step with the shader below.
 const middle = (z: number) => 0.62 * Math.sin(z * 1.32 + 0.5) - 0.12 * z;

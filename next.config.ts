@@ -6,6 +6,10 @@ const post = '/blogs/:slug([^/.]+)';
 // AI agents often ask for Markdown and accept HTML as a second choice.
 const wantsMarkdown = [{ type: 'header' as const, key: 'accept', value: '.*text/markdown.*' }];
 
+// A typo would go unnoticed, because the drawing would just take the other one.
+const wind = process.env.NEXT_PUBLIC_WIND_DIRECTION;
+if (wind && wind !== 'left' && wind !== 'right') throw new Error(`NEXT_PUBLIC_WIND_DIRECTION can be left or right, but it is "${wind}"`);
+
 const nextConfig: NextConfig = {
   compiler: {
     styledComponents: true, // only the Windows 95 desktop uses it

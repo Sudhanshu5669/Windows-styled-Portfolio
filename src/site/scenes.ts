@@ -1,22 +1,35 @@
 import type { SceneName } from '../plate/figures';
 
-/** Which drawing goes with a page. */
+/** A drawing on a page. */
 export interface Scene {
   figure: SceneName;
+  /** True when it has a box of its own beside the title. The others spread out behind it. */
+  boxed?: boolean;
   /** True when the drawing should just scroll away, so it does not distract from reading. */
   passing?: boolean;
+  /** True when it closes the page, after all the text, instead of standing next to the title. */
+  last?: boolean;
 }
 
-export const SCENES: Record<string, Scene> = {
-  '/': { figure: 'ship' },
-  '/experience': { figure: 'sisyphus' },
-  '/projects': { figure: 'cave' },
-  '/blogs': { figure: 'river' },
+/** The drawings on every page, from top to bottom. */
+export const SCENES: Record<string, readonly Scene[]> = {
+  '/': [{ figure: 'monitor', boxed: true }, { figure: 'krishna', last: true }],
+  '/experience': [{ figure: 'sisyphus' }],
+  '/projects': [{ figure: 'cave' }],
+  '/blogs': [{ figure: 'river' }],
 };
 
-export const LOST: Scene = { figure: 'abyss' };
+export const LOST: readonly Scene[] = [{ figure: 'abyss' }];
 
 export const CAPTIONS: Record<SceneName, { title: string; text: string }> = {
+  monitor: {
+    title: 'Under the screen',
+    text: 'One line of code, and everything it stands on. Press it to go a layer deeper.',
+  },
+  krishna: {
+    title: 'Krishna on Kaliya',
+    text: 'The serpent had poisoned the river. Krishna danced on every head that wouldn’t bow, and then he let him go.',
+  },
   ship: {
     title: 'The Ship of Theseus',
     text: 'Every plank gets replaced, one at a time. When the last one goes, is it still the same ship?',

@@ -17,7 +17,7 @@ export default function NotFound() {
       <Shell>
         <div className="intro">
           <h1>There’s nothing here.</h1>
-          <p className="mt-3 text-[1.375rem] leading-snug text-soft">
+          <p className="mt-3 text-lead text-soft">
             You went looking for a page that doesn’t exist, and now it’s looking at you.
           </p>
           <Link href="/" className="button button-solid mt-6">Back to the start</Link>

@@ -1,4 +1,5 @@
 import type { Figure } from '../figure';
+import { cross, mix, unit } from '../maths';
 import type { Stipple, Vec3 } from '../stipple';
 
 // The ship of Theseus. Every BEAT seconds one plank comes loose, drifts off and
@@ -18,19 +19,11 @@ const FIXED = 1;
 const SAIL = 2;
 const SEA = 3;
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const norm = (v: Vec3): Vec3 => {
-  const l = Math.hypot(v[0], v[1], v[2]) || 1;
-  return [v[0] / l, v[1] / l, v[2] / l];
-};
-const cross = (a: Vec3, b: Vec3): Vec3 => [
-  a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0],
-];
 /** Normal of the surface p(u, v), turned to face +z. */
 function facing(p: (u: number, v: number) => Vec3, u: number, v: number): Vec3 {
   const e = 0.004;
   const a = p(u + e, v), b = p(u - e, v), c = p(u, v + e), d = p(u, v - e);
-  const n = norm(cross([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [c[0] - d[0], c[1] - d[1], c[2] - d[2]]));
+  const n = unit(cross([a[0] - b[0], a[1] - b[1], a[2] - b[2]], [c[0] - d[0], c[1] - d[1], c[2] - d[2]]));
   return n[2] < 0 ? [-n[0], -n[1], -n[2]] : n;
 }
 

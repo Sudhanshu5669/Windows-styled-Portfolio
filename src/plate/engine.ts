@@ -22,6 +22,8 @@ const SLOW_FRAME_MS = 21;
 const STILL_TIME = 21;
 /** Seconds between looks at where the text is. */
 const LOOK = 0.5;
+/** How far from text the dots begin to shrink, in CSS pixels. */
+const ROOM = 48;
 /** Enough for a sharp picture on any laptop. Larger screens get a slightly softer one instead of a slower one. */
 const MAX_PIXELS = 8e6;
 
@@ -37,10 +39,8 @@ export interface Palette {
 type Block = Pick<Element, 'getBoundingClientRect'>;
 
 export interface EngineOptions {
-  /** The box the drawing is composed for. */
-  stage: HTMLElement;
-  /** Whether that box has a title in its top left corner. Asked again when the canvas changes size. */
-  beside(): boolean;
+  /** Whether there is a title in the top left corner of a drawing's box. Asked again when the canvas changes size. */
+  beside(stage: HTMLElement): boolean;
   /** The column of text. Drawings that fill the whole page stay out of it. */
   column: HTMLElement;
   /** Everything the dots have to keep clear of. */
@@ -49,14 +49,17 @@ export interface EngineOptions {
   maxPixelRatio: number;
   still: boolean;
   palette: Palette;
-  /** Called while a figure has an anchor: centre and radius in CSS pixels, within the stage. */
+  /** Called while a figure has an anchor: centre and radius in CSS pixels, within its box. */
   onAnchor?(x: number, y: number, radius: number, shown: boolean): void;
 }
 
 export interface Engine {
-  show(name: FigureName, variant?: number): void;
-  /** Get another drawing ready so switching to it later costs nothing. */
-  prepare(name: FigureName, variant?: number): void;
+  /** Draws something. `stage` is the box it is composed for. */
+  show(name: FigureName, stage: HTMLElement, variant?: number): void;
+  /** Gets another drawing ready, so that switching to it later costs nothing. Does a little at a time, and returns true while there is more to do. */
+  prepare(name: FigureName): boolean;
+  /** Tells the drawing that somebody clicked on it. */
+  tap(): void;
   setPalette(palette: Palette): void;
   setStill(still: boolean): void;
   /** Seconds the drawing has been watched. */
@@ -71,6 +74,8 @@ interface Program {
 }
 
 interface Loaded {
+  name: FigureName;
+  variant: number;
   figure: Figure;
   beside: Camera;
   move: Program;
@@ -80,6 +85,7 @@ interface Loaded {
 interface Request {
   name: FigureName;
   variant: number;
+  stage: HTMLElement;
 }
 
 /** Returns null when WebGL2 is unavailable, so the page can do without. */
@@ -95,10 +101,10 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   if (!gl) return null;
 
   const { dots } = options;
-  const parallel = gl.getExtension('KHR_parallel_shader_compile');
 
   // --- GPU resources. Rebuilt from scratch if the browser drops the context. ---
 
+  let parallel: KHR_parallel_shader_compile | null;
   let state: [WebGLBuffer, WebGLBuffer];
   let feedback: [WebGLTransformFeedback, WebGLTransformFeedback];
   let random: WebGLBuffer;
@@ -152,6 +158,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
   function setUp(): void {
     const g = gl!;
+    parallel = g.getExtension('KHR_parallel_shader_compile'); // a restored context has forgotten it
     programs = new Map();
     loaded = new Map();
     draw = compile(DRAW_VERTEX, DRAW_FRAGMENT);
@@ -176,6 +183,8 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       return tf;
     }) as typeof feedback;
     g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null);
+    // For the joints of a rig. Uniform blocks look for their numbers in place 0 unless told otherwise.
+    g.bindBufferBase(g.UNIFORM_BUFFER, 0, g.createBuffer());
 
     g.enable(g.BLEND);
     g.blendFunc(g.ONE, g.ONE_MINUS_SRC_ALPHA);
@@ -222,7 +231,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     }) as Loaded['layout'];
     g.bindVertexArray(null);
 
-    const entry = { figure, beside: { ...figure.camera, ...figure.beside }, move, layout };
+    const entry = { name, variant, figure, beside: { ...figure.camera, ...figure.beside }, move, layout };
     loaded.set(key, entry);
     return entry;
   }
@@ -234,6 +243,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   let since = 0;
   let now = 0; // which state buffer is current
   let current: Loaded | null = null;
+  let stage: HTMLElement | null = null; // the box it is in
   let wanted: Request | null = null;
   let asked: Request | null = null; // the latest one, kept in case the browser drops the context
 
@@ -241,6 +251,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   let ink: number[] = [...palette.ink];
   let accent: number[] = [...palette.accent];
   let dark = palette.dark ? 1 : 0;
+  let room = ROOM;
 
   const cam = { yaw: 0, pitch: 0, at: [0, 0, 0] };
   /** Where the middle of the drawing is on the canvas, and CSS pixels per world unit. */
@@ -261,7 +272,9 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   let pressed = false;
   let leanX = 0, leanY = 0, touch = 0;
   const pointer = { x: 0, y: 0 };
-  const moment: Moment = { time: 0, dt: 0, pointer: null, pressed: false, beside: false, scrolled: 0, half: 0, column: 0 };
+  const moment: Moment = {
+    time: 0, dt: 0, since: 0, still: false, pointer: null, pressed: false, beside: false, scrolled: 0, half: 0, column: 0,
+  };
 
   function measure(): void {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -270,7 +283,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     width = w;
     height = h;
     ratio = r;
-    beside = options.beside();
+    if (stage) beside = options.beside(stage);
     if (canvas.width !== pw || canvas.height !== ph) {
       canvas.width = pw;
       canvas.height = ph;
@@ -300,22 +313,22 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   }
 
   /** Text scrolls along with the stage, so once in a while is often enough to look where it is. */
-  function look(page: DOMRect, stage: DOMRect): void {
+  function look(page: DOMRect, box: DOMRect): void {
     if (fresh || still || time > looked + LOOK) {
       looked = time;
       blocks.fill(0);
       options.text().slice(0, MAX_TEXT).forEach((block, i) => {
         const r = block.getBoundingClientRect();
-        blocks[i * 4] = (r.left + r.right) / 2 - stage.left;
-        blocks[i * 4 + 1] = (r.top + r.bottom) / 2 - stage.top;
+        blocks[i * 4] = (r.left + r.right) / 2 - box.left;
+        blocks[i * 4 + 1] = (r.top + r.bottom) / 2 - box.top;
         blocks[i * 4 + 2] = r.width / 2;
         blocks[i * 4 + 3] = r.height / 2;
       });
     }
     for (let i = 0; i < clear.length; i += 4) {
       // An empty one goes where no dot will ever be.
-      clear[i] = blocks[i + 2] ? blocks[i] + stage.left - page.left : -1e4;
-      clear[i + 1] = blocks[i + 1] + stage.top - page.top;
+      clear[i] = blocks[i + 2] ? blocks[i] + box.left - page.left : -1e4;
+      clear[i + 1] = blocks[i + 1] + box.top - page.top;
       clear[i + 2] = blocks[i + 2];
       clear[i + 3] = blocks[i + 3];
     }
@@ -336,6 +349,12 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     matrix.set([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
   }
 
+  /** From here on, this frame is the last one. */
+  function remember({ joints }: Figure): void {
+    lived.set(live);
+    joints?.copyWithin(joints.length / 2, 0);
+  }
+
   function frame(dt: number): void {
     const g = gl!;
     let first = false;
@@ -345,22 +364,26 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
         // A new drawing lets the dots drift first. A new solid in the same cave does not.
         if (next.move !== current?.move) since = 0;
         current = next;
+        if (stage !== wanted.stage) {
+          stage = wanted.stage;
+          beside = options.beside(stage);
+        }
         wanted = null;
         fresh = first = true;
       } else if (still) {
         later(); // no loop is running, so ask again
       }
     }
-    if (!current || !width || !height) return;
+    if (!current || !stage || !width || !height) return;
 
     time += dt;
     since += dt;
 
-    const page = canvas.getBoundingClientRect(), stage = options.stage.getBoundingClientRect();
-    const box = current.figure.everywhere ? page : stage;
+    const page = canvas.getBoundingClientRect(), box = stage.getBoundingClientRect();
+    if (!box.width) return; // the page has changed, and the next drawing is on its way
     const camera = beside ? current.beside : current.figure.camera;
-    look(page, stage);
-    place(dt, page, box, camera);
+    look(page, box);
+    place(dt, page, current.figure.everywhere ? page : box, camera);
     const { unit } = view;
 
     let onStage = false;
@@ -368,7 +391,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       const within = (r: DOMRect) => mouse!.x >= r.left && mouse!.x <= r.right && mouse!.y >= r.top && mouse!.y <= r.bottom;
       pointer.x = (mouse.x - page.left - view.x) / unit;
       pointer.y = -(mouse.y - page.top - view.y) / unit;
-      onStage = within(stage);
+      onStage = within(box);
       touch += ((within(page) ? 1 : 0) - touch) * (1 - Math.exp(-dt * 10));
     } else {
       touch *= Math.exp(-dt * 10);
@@ -376,15 +399,23 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
     moment.time = time;
     moment.dt = dt;
+    moment.since = since;
+    moment.still = still;
     moment.pointer = mouse ? pointer : null;
     moment.pressed = pressed && onStage;
     moment.beside = beside;
     moment.scrolled = scrollY / unit;
     moment.half = width / 2 / unit;
     moment.column = options.column.clientWidth / 2 / unit;
-    lived.set(live);
-    current.figure.live?.(moment, live);
-    if (first || still) lived.set(live);
+    const turn = current.figure.turn?.(moment) ?? current.variant;
+    if (turn !== current.variant) {
+      current = load(current.name, turn);
+      first = true;
+    }
+    const { figure } = current, { joints } = figure;
+    remember(figure);
+    figure.live?.(moment, live);
+    if (first || still) remember(figure);
 
     const fade = still ? 1 : 1 - Math.exp(-dt * 6);
     for (let i = 0; i < 3; i++) {
@@ -392,11 +423,12 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       accent[i] += (palette.accent[i] - accent[i]) * fade;
     }
     dark += ((palette.dark ? 1 : 0) - dark) * fade;
+    room += ((figure.room ?? ROOM) - room) * fade;
     aim(dt, camera);
 
     // Move.
     const next = 1 - now;
-    const { move, layout, figure } = current;
+    const { move, layout } = current;
     g.useProgram(move.handle);
     g.uniform1f(move.at('u_time'), time);
     g.uniform1f(move.at('u_dt'), dt);
@@ -410,6 +442,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.uniform3f(move.at('u_at'), cam.at[0], cam.at[1], cam.at[2]);
     g.uniform1f(move.at('u_dist'), CAMERA_DISTANCE);
     if (figure.data) g.uniform4fv(move.at('u_data'), figure.data);
+    if (joints) g.bufferData(g.UNIFORM_BUFFER, joints, g.STREAM_DRAW);
 
     g.bindVertexArray(layout[now]);
     g.enable(g.RASTERIZER_DISCARD);
@@ -433,6 +466,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.uniform4f(draw.at('u_frame'), (2 * unit) / width, (2 * unit) / height, unit * ratio, dot * ratio);
     g.uniform4f(draw.at('u_canvas'), (view.x / width) * 2 - 1, 1 - (view.y / height) * 2, width, height);
     g.uniform4fv(draw.at('u_text'), clear);
+    g.uniform1f(draw.at('u_room'), room);
     g.uniform3f(draw.at('u_ink'), ink[0], ink[1], ink[2]);
     g.uniform3f(draw.at('u_accent'), accent[0], accent[1], accent[2]);
     g.bindVertexArray(layout[now]);
@@ -453,8 +487,8 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       const m = matrix;
       const zoom = CAMERA_DISTANCE / (CAMERA_DISTANCE - (m[2] * x + m[5] * y + m[8] * z));
       options.onAnchor(
-        page.left - stage.left + view.x + (m[0] * x + m[3] * y + m[6] * z) * zoom * unit,
-        page.top - stage.top + view.y - (m[1] * x + m[4] * y + m[7] * z) * zoom * unit,
+        page.left - box.left + view.x + (m[0] * x + m[3] * y + m[6] * z) * zoom * unit,
+        page.top - box.top + view.y - (m[1] * x + m[4] * y + m[7] * z) * zoom * unit,
         size * zoom * unit,
         shown && since > 0.6 || (still && shown),
       );
@@ -527,7 +561,6 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     onScreen = entries[entries.length - 1].isIntersecting;
     update();
   });
-  sight.observe(options.stage);
 
   document.addEventListener('visibilitychange', update, on);
   addEventListener('pointermove', e => { mouse = { x: e.clientX, y: e.clientY }; }, on);
@@ -562,13 +595,28 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
   return {
     get time() { return time; },
-    show(name, variant = 0) {
-      asked = wanted = { name, variant };
+    show(name, box, variant = 0) {
+      if (box !== asked?.stage) {
+        sight.disconnect();
+        sight.observe(box);
+        onScreen = true; // until it reports back
+      }
+      asked = wanted = { name, variant, stage: box };
       update();
       if (!handle) later();
     },
-    prepare(name, variant = 0) {
-      if (!lost) load(name, variant);
+    prepare(name) {
+      const { variants = 1 } = figureFor(name);
+      for (let i = 0; i < variants && !lost; i++) {
+        if (loaded.has(`${name}:${i}`)) continue;
+        load(name, i);
+        return true;
+      }
+      return false;
+    },
+    tap() {
+      current?.figure.tap?.();
+      if (!handle) later();
     },
     setPalette(next) {
       palette = next;

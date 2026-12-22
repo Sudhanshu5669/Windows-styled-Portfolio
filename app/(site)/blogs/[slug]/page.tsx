@@ -37,8 +37,8 @@ export default async function PostPage(props: Props) {
     <>
       <div className="intro">
         <h1>{post.title}</h1>
-        <p className="mt-3 text-[1.375rem] leading-snug text-soft">{post.description}</p>
-        <p className="mt-3 text-lg text-soft">
+        <p className="mt-3 text-lead text-soft">{post.description}</p>
+        <p className="mt-3 text-small text-soft">
           {profile.name}, <time dateTime={post.date}>{readableDate(post.date)}</time>. {minutes(post)} min read.
         </p>
       </div>

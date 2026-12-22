@@ -1,4 +1,5 @@
 import type { Figure } from '../figure';
+import { mix, smooth } from '../maths';
 import type { Stipple, Vec3 } from '../stipple';
 
 // Sisyphus. He heaves the boulder up, it rolls back, he walks down after it.
@@ -16,11 +17,6 @@ const SUN = 10;
 const RADIUS = 0.27;
 const SUN_AT = [0.84, 0.8] as const;
 
-const mix = (a: number, b: number, t: number) => a + (b - a) * t;
-const smooth = (a: number, b: number, x: number) => {
-  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
-  return t * t * (3 - 2 * t);
-};
 /** Height of the hill. Kept in step with `hill` in the shader below. */
 const hill = (x: number) =>
   mix(-0.7, 0.3, smooth(-1.3, 1.1, x)) + 0.012 * Math.sin(x * 9) + 0.007 * Math.sin(x * 23 + 1);

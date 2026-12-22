@@ -1,14 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { figureFor, type FigureName } from '../src/plate/figures';
 import { MAX_FACES } from '../src/plate/figures/cave';
+import { WATER } from '../src/plate/figures/krishna/parts';
+import { ACTS } from '../src/plate/figures/monitor/acts';
 import { solid, SOLIDS } from '../src/plate/figures/solids';
 import { Stipple, STRIDE } from '../src/plate/stipple';
 
 // The browser can't tell you that a drawing used one dot too many: it just stays
 // blank. So every drawing is laid out here, at both of the sizes Plate.tsx asks for.
 const drawings: [FigureName, number][] = [
-  ['ship', 0], ['sisyphus', 0], ['river', 0], ['abyss', 0], ['elements', 0],
+  ['krishna', 0], ['ship', 0], ['sisyphus', 0], ['river', 0], ['abyss', 0], ['elements', 0],
   ...Array.from({ length: SOLIDS }, (_, i): [FigureName, number] => ['cave', i]),
+  ...ACTS.map((_, i): [FigureName, number] => ['monitor', i]),
 ];
 
 function layOut(name: FigureName, variant: number, dots: number): Int16Array {
@@ -17,7 +20,7 @@ function layOut(name: FigureName, variant: number, dots: number): Int16Array {
   return new Int16Array(s.finish()); // throws unless every dot was used
 }
 
-describe.each([16000, 9000])('with %i dots', dots => {
+describe.each([16000, 12000])('with %i dots', dots => {
   test.each(drawings)('%s %i uses every dot and stays in bounds', (name, variant) => {
     const words = layOut(name, variant, dots);
     expect(words.byteLength).toBe(dots * STRIDE);
@@ -28,10 +31,16 @@ describe.each([16000, 9000])('with %i dots', dots => {
       }
     }
   });
+
+  // The river gets whatever Krishna and Kaliya leave over. If they used everything it would just be gone.
+  test('there is still a river under Kaliya', () => {
+    const parts = new Uint8Array(layOut('krishna', 0, dots).buffer).filter((_, i) => i % STRIDE === 12);
+    expect(parts.filter(part => part === WATER).length).toBeGreaterThan(dots / 10);
+  });
 });
 
 test('a drawing comes out the same every time', () => {
-  expect(layOut('ship', 0, 9000)).toEqual(layOut('ship', 0, 9000));
+  expect(layOut('ship', 0, 12000)).toEqual(layOut('ship', 0, 12000));
 });
 
 test('the solids are the five Platonic ones', () => {

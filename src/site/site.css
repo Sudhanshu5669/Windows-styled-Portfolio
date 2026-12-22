@@ -42,6 +42,12 @@
   --color-rule: var(--rule);
   --color-accent: var(--accent);
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Text that is larger or smaller than the rest. */
+  --text-lead: 1.265rem;
+  --text-lead--line-height: 1.5;
+  --text-small: 1.035rem;
+  --text-small--line-height: 1.69;
 }
 
 /* Shape rule: controls are round, like the dots. Frames around content are square.
@@ -66,6 +72,7 @@
     --column: 45rem; /* from rail to rail */
     --pad: 1.25rem; /* from rail to text */
     --dots: radial-gradient(circle, var(--rule) 1px, transparent 1.6px);
+    --text: var(--font-mukta), ui-sans-serif, system-ui, sans-serif;
     position: relative;
     isolation: isolate;
     display: flex;
@@ -74,10 +81,9 @@
     overflow-x: clip; /* the drawing is as wide as the window, scrollbar included */
     background: var(--paper);
     color: var(--ink);
-    font-family: var(--font-ysabeau), ui-sans-serif, system-ui, sans-serif;
-    font-size: 1.25rem;
-    line-height: 1.5;
-    font-variant-numeric: lining-nums; /* its default zero looks like an o */
+    font-family: var(--text);
+    font-size: 1.15rem;
+    line-height: 1.63;
     -webkit-font-smoothing: antialiased;
     transition: background-color 0.35s, color 0.35s;
   }
@@ -89,19 +95,20 @@
     background: var(--accent);
     color: var(--paper);
   }
-  .site h1 {
-    font-size: clamp(2.375rem, 1.6rem + 3.6vw, 4rem);
-    font-weight: 500;
-    line-height: 1.05;
-    letter-spacing: -0.02em;
+  .site :is(h1, h2) {
+    font-family: var(--font-jaini), var(--text);
+    font-weight: 400; /* the only one it has */
     text-wrap: balance;
   }
+  .site h1 {
+    font-size: clamp(2.66rem, 1.79rem + 4.03vw, 4.48rem);
+    line-height: 1.04;
+    letter-spacing: -0.02em;
+  }
   .site h2 {
-    font-size: 1.875rem;
-    font-weight: 500;
-    line-height: 1.2;
+    font-size: 2.1rem;
+    line-height: 1.1;
     letter-spacing: -0.01em;
-    text-wrap: balance;
   }
   .site :is(p, dd) {
     text-wrap: pretty;
@@ -136,7 +143,7 @@
     border: 1px solid var(--rule);
     border-radius: 999px;
     background: var(--paper);
-    font-size: clamp(1rem, 5vw, 1.125rem);
+    font-size: clamp(0.92rem, 4.6vw, 1.035rem);
     pointer-events: auto;
     transition: background-color 0.35s, border-color 0.35s;
   }
@@ -181,11 +188,29 @@
   .intro > p {
     text-wrap: balance;
   }
+  /* The "Hey, I'm" above your name. It is part of the title, but set like the text. */
+  .hello {
+    display: block;
+    margin-bottom: 0.25rem;
+    color: var(--soft);
+    font-family: var(--text);
+    font-size: 1.38rem;
+    line-height: 1.5;
+    letter-spacing: 0;
+  }
   .plate {
     order: 2;
   }
   .body {
     order: 3;
+    margin-top: 3.5rem;
+
+    > :first-child {
+      margin-top: 0;
+    }
+  }
+  .plate[data-last] {
+    order: 4;
   }
 
   /* A dotted line across the column. Where the rails are visible, it meets them. */
@@ -219,22 +244,49 @@
     -webkit-touch-callout: none;
     touch-action: pan-y;
   }
+  /* One that closes the page has all of its width, so it can be tall. */
+  .plate[data-last] .stage {
+    height: min(104vw, 40rem, 80svh);
+  }
+  /* One with hard edges stays inside the column. Its box is as large as the drawing, and as wide as the text. */
+  .plate[data-boxed] {
+    margin-top: 2.25rem;
+
+    .stage {
+      width: min(100%, 26rem, 85svh);
+      height: auto;
+      aspect-ratio: 1.06;
+      margin-inline: auto;
+    }
+    figcaption {
+      padding-top: 1.5rem;
+    }
+    /* Its note keeps changing, so there is always room for a long one. Otherwise the text below would jump. */
+    .plate-note {
+      min-height: 3.04em;
+    }
+  }
   .stage canvas {
+    --over: 0rem;
     position: absolute;
-    inset: 0;
+    inset: calc(-1 * var(--over));
     z-index: -1;
     display: block;
-    width: 100%;
-    height: 100%;
+    width: calc(100% + 2 * var(--over));
+    height: calc(100% + 2 * var(--over));
     animation: appear 0.6s;
+  }
+  /* Dots fade near the edge of the canvas. This drawing fills its box, so that edge has to be further out. */
+  .plate[data-boxed] canvas {
+    --over: 1.75rem;
   }
   .plate figcaption {
     display: grid;
     gap: 0.25rem 2.5rem;
     padding-top: 0.75rem;
     color: var(--soft);
-    font-size: 1.0625rem;
-    line-height: 1.4;
+    font-size: 0.98rem;
+    line-height: 1.52;
   }
   .plate figcaption > * {
     text-wrap: balance;
@@ -244,9 +296,16 @@
     font-weight: 600;
   }
   .plate-note {
-    min-height: 1.4em; /* so nothing jumps when it appears */
+    min-height: 1.52em; /* so nothing jumps when it appears */
     color: var(--accent);
-    font-variant-numeric: lining-nums tabular-nums;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* The whole monitor is a button. */
+  .deeper {
+    position: absolute;
+    inset: 0;
+    cursor: pointer;
   }
 
   /* An invisible link laid over whatever is floating down the river. */
@@ -267,7 +326,7 @@
   @media (min-width: 48rem) {
     .site {
       --pad: 1.5rem;
-      font-size: 1.3125rem;
+      font-size: 1.2rem;
     }
     .site::before {
       content: "";
@@ -296,6 +355,44 @@
       min-height: 0;
       text-align: right;
     }
+
+    /* A boxed drawing and the title share the column by the golden ratio: the text gets the small part and
+       the drawing the large one. Together they are as high as on the other pages, so the caption and the
+       line below it stay where they are when you go from page to page. */
+    main:has([data-boxed]) {
+      display: grid;
+      grid-template: minmax(30.2rem, auto) / minmax(0, 1fr);
+      align-content: start;
+
+      > .intro {
+        grid-area: 1 / 1;
+        position: relative;
+        z-index: 1;
+        pointer-events: none; /* its box covers part of the drawing, its words don't */
+      }
+      > .intro > * {
+        pointer-events: auto;
+      }
+      > .intro > p {
+        max-width: 38.2%;
+      }
+    }
+    .plate[data-boxed] {
+      display: grid;
+      grid-area: 1 / 1 / span 2;
+      grid-template-rows: subgrid;
+      margin-top: 0;
+
+      .stage {
+        align-self: end;
+        width: calc(61.8% - 3.5rem);
+        margin: 0 0 0.65rem auto;
+      }
+      figcaption {
+        grid-template-columns: 1fr minmax(0, 17rem);
+        padding-top: 0.75rem;
+      }
+    }
   }
 
   /* Room beside the title: the drawing moves up next to it. */
@@ -308,24 +405,16 @@
     .intro > p {
       max-width: 29rem;
     }
-    .intro:has(.button) > p {
-      max-width: 24rem;
-    }
-    .plate {
+    .plate:not([data-boxed], [data-last]) {
       --beside: 1;
       margin-top: -7rem;
+
+      .stage {
+        height: 28rem;
+      }
     }
-    .stage {
-      height: 28rem;
-    }
-    .plate[data-passing="true"] {
+    .plate[data-passing] {
       margin-top: -6rem;
-    }
-    .plate[data-figure="ship"]:not([data-passing="true"]) {
-      margin-top: -9rem;
-    }
-    .plate[data-figure="ship"]:not([data-passing="true"]) .stage {
-      height: clamp(23rem, 100svh - 21.5rem, 38rem);
     }
   }
 
@@ -333,14 +422,23 @@
   @media (min-width: 70rem) and (prefers-reduced-motion: no-preference) {
     .stage canvas {
       position: fixed;
+      inset: 0;
       width: 100vw;
       height: 100lvh;
     }
   }
 
   /* Without WebGL2 or JavaScript there is no drawing, so don't leave a hole for it. */
-  :root:is([data-plate="off"], :not([data-theme])) .plate {
-    display: none;
+  :root:is([data-plate="off"], :not([data-theme])) {
+    .plate {
+      display: none;
+    }
+    main {
+      display: flex;
+    }
+    .intro > p {
+      max-width: 29rem;
+    }
   }
 
   .theme-switch {
@@ -379,8 +477,8 @@
     padding-inline: 1rem;
     border-color: var(--rule);
     background: var(--paper);
-    font-size: 1.125rem;
-    font-weight: 500;
+    font-size: 1.035rem;
+    font-weight: 400;
   }
   .button:hover {
     border-color: var(--accent);
@@ -420,6 +518,10 @@
     border: 1px solid var(--rule);
     background: var(--paper);
     transition: border-color 0.2s;
+  }
+  .card h2 {
+    font-size: 1.68rem;
+    line-height: 1.19;
   }
   .card:hover {
     border-color: var(--accent);
@@ -463,9 +565,6 @@
   .prose > * + * {
     margin-top: 1.25rem;
   }
-  .prose :is(em, i, cite) {
-    font-family: var(--font-ysabeau-italic), var(--font-ysabeau), sans-serif;
-  }
   .prose > h2 {
     margin-top: 2.75rem;
   }
@@ -489,7 +588,7 @@
   }
   .prose code {
     font-family: var(--font-mono);
-    font-size: 0.8em;
+    font-size: 0.87em;
   }
   .prose pre {
     padding: 1rem 1.25rem;
