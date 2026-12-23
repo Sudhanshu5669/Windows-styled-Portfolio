@@ -7,6 +7,8 @@ export interface Scene {
   boxed?: boolean;
   /** True when the drawing should just scroll away, so it does not distract from reading. */
   passing?: boolean;
+  /** Which solid is held up to the fire in the cave. Pointing at a project changes it. */
+  solid?: number;
   /** True when it closes the page, after all the text, instead of standing next to the title. */
   last?: boolean;
 }
@@ -14,7 +16,7 @@ export interface Scene {
 /** The drawings on every page, from top to bottom. */
 export const SCENES: Record<string, readonly Scene[]> = {
   '/': [{ figure: 'monitor', boxed: true }, { figure: 'krishna', last: true }],
-  '/experience': [{ figure: 'sisyphus' }],
+  '/experience': [{ figure: 'banyan' }],
   '/projects': [{ figure: 'cave' }],
   '/blogs': [{ figure: 'river' }],
 };
@@ -37,9 +39,9 @@ export const CAPTIONS: Record<SceneName, { title: string; text: string }> = {
     title: 'The Ship of Theseus',
     text: 'Every plank gets replaced, one at a time. When the last one goes, is it still the same ship?',
   },
-  sisyphus: {
-    title: 'Sisyphus',
-    text: 'The boulder always rolls back down. Camus said we must imagine him happy.',
+  banyan: {
+    title: 'The banyan',
+    text: 'Every root that reaches the ground becomes a trunk. What it’s been through ends up carrying it.',
   },
   cave: {
     title: 'Plato’s cave',

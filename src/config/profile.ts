@@ -3,24 +3,34 @@
 // Edit this file to update the portfolio. The pages, the old desktop, /llms.txt
 // and the search-engine data all read from here, so a change shows up everywhere.
 //
-// Blog posts are separate: each one is a file in content/blog.
+// Education can have a `trunk`: what its trunk on the banyan says, on the experience page. Without one
+// it says the degree, and how long that took.
+//
+// Blog posts are separate: each one is a file in content/blog. So are the pages about projects, in content/projects.
 
 export interface Project {
   name: string;
-  /** What it does, in a sentence or two. The front page only shows the first one. */
+  /** What it does, in a sentence or two. The front page and the list of projects only show the first one. */
   description: string;
   stack: string[];
-  url: string;
+  /** The code, or the live version. Leave it out if neither is public. */
+  url?: string;
+  /** The company it was built for, if it wasn't for myself. */
+  for?: string;
   /** Shown in the desktop's Projects window. */
   icon: string;
   type: string;
-  /** Leave it off the projects page. The desktop and /llms.txt still list it. */
+  /**
+   * Leave it off the projects page. The desktop and /llms.txt still list it. Every other project needs a page about how it
+   * works, in content/projects, and a diagram in src/projects/diagrams.ts.
+   */
   hidden?: boolean;
 }
 
 export interface Experience {
   title: string;
   company: string;
+  /** Like "May 2026 - Present". The banyan on the experience page reads it. */
   period: string;
   highlights: string[];
 }
@@ -29,13 +39,15 @@ export interface Education {
   degree: string;
   school: string;
   place: string;
+  /** Like "Aug 2023 - May 2027". */
   period: string;
   note?: string;
+  trunk?: string;
 }
 
 export const profile = {
   /** Bump this whenever you edit the file. Shown in /llms.txt. */
-  lastUpdated: '2026-12-23',
+  lastUpdated: '2026-12-24',
 
   name: 'Sudhanshu Bhartiya',
   firstName: 'Sudhanshu',
@@ -71,7 +83,7 @@ export const profile = {
       highlights: [
         'Built a model-agnostic voice pipeline with 250+ model combinations across STT, LLM and TTS, cutting voicebot cost by 60% and improving quality and latency',
         'Built a regex-based token optimizer that cut LLM token usage by about 25 to 30% with zero context loss',
-        'Built a distributed backend for claims automation that processes 100,000+ claims and 200,000 to 400,000 documents a day',
+        'Built a distributed backend for claims automation that processes 50,000 claims and 200,000 to 400,000 documents a day',
         'Designed it for peaks of 1,000,000 claims a day across a multi-VM cluster, with load balancing and fault tolerance',
       ],
     },
@@ -84,6 +96,7 @@ export const profile = {
       place: 'Baddi, Himachal Pradesh',
       period: 'Aug 2023 - May 2027',
       note: 'CGPA 9.22',
+      trunk: 'BE in Computer Science',
     },
   ] as Education[],
 
@@ -93,23 +106,21 @@ export const profile = {
       note: "Second runner-up, with a web crawler that works without any LLM. From a single point of contact it uncovers someone's personal information and digital footprint, and then helps them erase it.",
     },
     {
-      name: 'Adobe India Hackathon',
-      note: 'Took an idea to a prototype with a team, then presented it, all inside the time limit.',
-    },
-    {
-      name: 'Spark 5 Hack India Hackathon',
-      note: 'Worked on the project end to end: brainstorming, UI design and backend integration.',
+      name: 'HackerRank Orchestrate',
+      note: "Built an AI agent that works out where a marketing agency should spend what's left of its clients' ad budgets. It digs through the reports, looks at the ads themselves, and code checks every plan it makes.",
     },
   ],
 
-  certifications: [
-    { name: 'Version Control with Git and GitHub', issuer: 'Coursera' },
-    { name: 'Command Line in Linux', issuer: 'Coursera' },
-    { name: 'Basic DSA Concepts', issuer: 'Abdul Bari, Udemy' },
-    { name: 'Java (OOP Concepts)', issuer: 'Udemy' },
-    { name: 'C++ (OOP and Problem Solving)', issuer: 'Udemy' },
-    { name: 'C Language (Programming Basics)' },
-  ] as { name: string; issuer?: string }[],
+  // The other trunks of the banyan. These are only on the tree, not on the page or in /llms.txt.
+  trunks: [
+    'Agentic AI enthusiast',
+    'Version Control with Git and GitHub',
+    'Command Line in Linux',
+    'HackerRank Orchestrate',
+    'Java (OOP Concepts)',
+    'C++ (OOP and Problem Solving)',
+    'Node.js',
+  ] as string[],
 
   // Grouped skills. Used by the front page, the desktop and /llms.txt.
   skills: [
@@ -124,13 +135,22 @@ export const profile = {
 
   projects: [
     {
-      name: 'devstory',
+      name: 'Claims Automation',
       description:
-        "Turns a coding agent's work into tickets on a live board, and every finished ticket into a lesson. Lessons are paced to your skill level, plans without research get sent back, and it works with Claude Code, Codex, Gemini CLI, Antigravity and Cursor.",
-      stack: ['Node.js', 'MCP', 'npm'],
-      url: 'https://github.com/Sudhanshu5669/dev-story',
-      icon: '📋',
-      type: 'Open-source MCP server',
+        'A distributed backend that processes 50,000 claims and 200,000 to 400,000 documents a day. An orchestrator puts the work in Kafka, and a group of worker VMs that can grow at any time takes it from there. It is designed for peaks of 1,000,000 claims a day.',
+      stack: ['Kafka', 'Azure VM scale sets', 'load balancing', 'fault tolerance'],
+      for: 'Bajaj Finserv Health',
+      icon: '🧾',
+      type: 'Backend',
+    },
+    {
+      name: 'Voicebot Pipeline',
+      description:
+        "A voicebot that works with any model, and has more than 250 combinations to choose from. That cut its cost by 60% and made it faster and better, and a token optimizer saves another 25 to 30% of the LLM's tokens.",
+      stack: ['Speech to text', 'LLM', 'text to speech'],
+      for: 'Bajaj Finserv Health',
+      icon: '🎙️',
+      type: 'Model-agnostic voice pipeline',
     },
     {
       name: 'Applier-2',
@@ -140,6 +160,24 @@ export const profile = {
       url: 'https://github.com/Sudhanshu5669/applier-2',
       icon: '🎯',
       type: 'CLI tool',
+    },
+    {
+      name: 'devstory',
+      description:
+        "Turns a coding agent's work into tickets on a live board, and every finished ticket into a lesson. Lessons are paced to your skill level, plans without research get sent back, and it works with Claude Code, Codex, Gemini CLI, Antigravity and Cursor.",
+      stack: ['Node.js', 'MCP', 'npm'],
+      url: 'https://github.com/Sudhanshu5669/dev-story',
+      icon: '📋',
+      type: 'Open-source MCP server',
+    },
+    {
+      name: 'Auto-Slop',
+      description:
+        'Makes short videos all day and uploads them on its own. It writes a script, reads it out loud and cuts the pictures to it, and picks its chat stories by how I rated them on my phone.',
+      stack: ['Python', 'FastAPI', 'FFmpeg', 'Playwright', 'React', 'Supabase'],
+      url: 'https://github.com/Sudhanshu5669/Auto-Slop',
+      icon: '📼',
+      type: 'Automation',
     },
     {
       name: 'DocChat RAG',

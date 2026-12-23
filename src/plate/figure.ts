@@ -20,6 +20,8 @@ export interface Moment {
   /** Half the width of the canvas, and of the column of text in the middle of it. */
   half: number;
   column: number;
+  /** Where a place in the drawing turns up, in the same units as the pointer, and how much larger things look there. */
+  project(x: number, y: number, z: number): { x: number; y: number; zoom: number };
 }
 
 export interface Camera {

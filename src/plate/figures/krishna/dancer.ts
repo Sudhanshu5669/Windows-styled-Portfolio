@@ -3,7 +3,8 @@
 import { limbsOf, shape, Sheet, type Limb, type Look } from '../../limb';
 import { mix } from '../../maths';
 import type { Stipple } from '../../stipple';
-import { arms, BODY, feather, flute, garland, hair, HEAD, head, LEE, legs, pleats, rig, sashes, torso } from './dance';
+import { LEE } from '../../wind';
+import { arms, BODY, feather, flute, garland, hair, HEAD, head, legs, pleats, rig, sashes, torso } from './dance';
 import { CLOTH, DHOTI, FACE, HAIR, SKIN } from './parts';
 
 const SIDES = [-1, 1];

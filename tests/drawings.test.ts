@@ -12,7 +12,7 @@ import { FULL_SIZE, outwards, RANGE, Stipple, STRIDE } from '../src/plate/stippl
 // The browser can't tell you that a drawing used one dot too many: it just stays
 // blank. So every drawing is laid out here, at both of the sizes Plate.tsx asks for.
 const drawings: [FigureName, number][] = [
-  ['krishna', 0], ['ship', 0], ['sisyphus', 0], ['river', 0], ['abyss', 0], ['elements', 0], ['desk', 0],
+  ['krishna', 0], ['ship', 0], ['banyan', 0], ['river', 0], ['abyss', 0], ['elements', 0], ['desk', 0],
   ...Array.from({ length: SOLIDS }, (_, i): [FigureName, number] => ['cave', i]),
   ...ACTS.map((_, i): [FigureName, number] => ['monitor', i]),
 ];

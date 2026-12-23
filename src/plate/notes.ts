@@ -1,8 +1,11 @@
 import type { SceneName } from './figures';
+import { banyanNote } from './figures/banyan';
 import { bowed, HEADS } from './figures/krishna';
 import { nowShowing } from './figures/monitor';
 import { BEAT, PLANKS } from './figures/ship';
-import { trips } from './figures/sisyphus';
+
+/** Only a cursor can point at something without pressing on it. */
+const canPoint = () => matchMedia('(hover: hover)').matches;
 
 /** The line under a drawing that changes while you watch. */
 export function noteFor(figure: SceneName, time: number): string {
@@ -19,11 +22,11 @@ export function noteFor(figure: SceneName, time: number): string {
         ? `${planks} of ${PLANKS} planks replaced since you arrived.`
         : `All ${PLANKS} planks replaced since you arrived.`;
     }
-    case 'sisyphus':
-      return `Trip ${trips() + 1} up the hill. Press and hold to help.`;
+    case 'banyan':
+      return banyanNote(!canPoint());
     case 'cave':
-      // Only the projects page has something to point at, and only a cursor can point.
-      return document.querySelector('[data-solid]') && matchMedia('(hover: hover)').matches
+      // Only the projects page has something to point at.
+      return document.querySelector('[data-solid]') && canPoint()
         ? 'Point at a project to hold its shape up to the fire.'
         : '';
     case 'river':

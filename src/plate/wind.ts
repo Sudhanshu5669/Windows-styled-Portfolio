@@ -8,6 +8,9 @@
 import type { Curve, Rig, Strip } from './rig';
 import type { Vec3 } from './stipple';
 
+/** The side it blows to, in every drawing: -1 is the left and 1 the right. NEXT_PUBLIC_WIND_DIRECTION in .env says which. */
+export const LEE = process.env.NEXT_PUBLIC_WIND_DIRECTION === 'right' ? 1 : -1;
+
 /** Seconds at a time. Small steps are what keeps things from stretching. */
 const STEP = 1 / 480;
 /** How fast they fall, if a unit is 1.3 metres. That's about right for a drawing of one person. */

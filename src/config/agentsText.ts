@@ -1,5 +1,6 @@
 import { allPosts, type Post } from '../blog/posts';
-import { profile as p } from './profile';
+import { allArticles, plainText, type Article } from '../projects/articles';
+import { profile as p, type Project } from './profile';
 import { absolute, pages } from './site';
 
 /**
@@ -35,17 +36,13 @@ ${bullets(p.education.map(e => `${e.degree}, ${e.school}, ${e.place} (${e.period
 
 ${bullets(p.hackathons.map(h => `${h.name}: ${h.note}`))}
 
-## Certifications
-
-${bullets(p.certifications.map(c => (c.issuer ? `${c.name}, ${c.issuer}` : c.name)))}
-
 ## Skills
 
 ${bullets(p.skills.map(group => `${group.label}: ${group.items.join(', ')}`))}
 
 ## Projects
 
-${bullets(p.projects.map(x => `[${x.name}](${x.url}): ${x.description} ${x.type}. Built with ${x.stack.join(', ')}.`))}
+${bullets(p.projects.map(x => `${x.url ? `[${x.name}](${x.url})` : x.name}: ${x.description} ${kindOf(x)}. Built with ${x.stack.join(', ')}.${howItWorks(x.name)}`))}
 
 ## Blog posts
 
@@ -75,5 +72,23 @@ By ${p.name}, ${post.date}. The page is at ${absolute(`/blogs/${post.slug}`)}.
 
 ${post.markdown}
 `;
+
+/** The page of a project as Markdown. */
+export const articleText = ({ slug, project, description, markdown }: Article): string =>
+  `# ${project.name}
+
+> ${description}
+
+By ${p.name}. ${kindOf(project)}, built with ${project.stack.join(', ')}. ${project.url ? `See it at ${project.url}` : 'The code is not public'}. This page is at ${absolute(`/projects/${slug}`)}.
+
+${plainText(markdown)}
+`;
+
+const kindOf = ({ type, for: company }: Project) => (company ? `${type} for ${company}` : type);
+
+function howItWorks(name: string): string {
+  const article = allArticles().find(({ project }) => project.name === name);
+  return article ? ` [How it works](${absolute(`/projects/${article.slug}.md`)}).` : '';
+}
 
 const bullets = (lines: string[]) => lines.map(line => `- ${line}`).join('\n');

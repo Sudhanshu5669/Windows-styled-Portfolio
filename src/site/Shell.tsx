@@ -1,6 +1,8 @@
 import { Jaini, Mukta } from 'next/font/google';
 import { allPosts } from '../blog/posts';
 import { profile } from '../config/profile';
+import { SOLIDS } from '../plate/figures/solids';
+import { allArticles } from '../projects/articles';
 import Icon, { type IconName } from './Icon';
 import Nav from './Nav';
 import Plate from './Plate';
@@ -25,9 +27,11 @@ const elsewhere: { label: string; href: string; icon: IconName }[] = [
 
 /** The menu, the column with its drawings, and the footer around every page except the old desktop. */
 export default function Shell({ children }: { children: React.ReactNode }) {
-  const posts: Record<string, readonly Scene[]> = Object.fromEntries(
-    allPosts().map(post => [`/blogs/${post.slug}`, [{ figure: post.figure, passing: true }]]),
-  );
+  const posts: Record<string, readonly Scene[]> = Object.fromEntries([
+    ...allPosts().map(post => [`/blogs/${post.slug}`, [{ figure: post.figure, passing: true }]]),
+    // A project keeps the solid it has on the projects page.
+    ...allArticles().map(({ slug, number }) => [`/projects/${slug}`, [{ figure: 'cave', passing: true, solid: number % SOLIDS }]]),
+  ]);
 
   return (
     <div className={`site ${jaini.variable} ${mukta.variable}`}>

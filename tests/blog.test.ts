@@ -30,7 +30,7 @@ describe('reading a post', () => {
     ['my-post', file({ title: undefined }), '"title" is missing'],
     ['my-post', file({ date: '2026-02-30' }), 'not a real date'],
     ['my-post', file({ date: '31 January 2026' }), 'not a real date'],
-    ['my-post', file({ figure: 'dog' }), 'should be one of monitor, krishna, ship, sisyphus, cave, river, abyss'],
+    ['my-post', file({ figure: 'dog' }), 'should be one of monitor, krishna, ship, banyan, cave, river, abyss'],
     ['my-post', 'Just some text', 'block of settings'],
     ['My Post', file(), 'lowercase words joined by hyphens'],
   ])('explains what is wrong with %s', (slug, source, message) => {

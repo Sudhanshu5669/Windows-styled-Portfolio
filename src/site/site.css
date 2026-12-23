@@ -323,6 +323,12 @@
     color: var(--accent);
     font-variant-numeric: tabular-nums;
   }
+  /* What it says about a trunk can take a second line. */
+  .plate[data-figure='banyan'] .plate-note {
+    @media (max-width: 47.99rem) {
+      min-height: 3.04em;
+    }
+  }
 
   /* The whole monitor is a button. */
   .deeper {
@@ -541,36 +547,509 @@
     color: var(--accent);
   }
 
-  /* A project. The whole card can be clicked. */
-  .card {
+  /* The projects, one in a row. The whole row can be clicked. */
+  .rows {
+    margin-top: 0.25rem;
+    margin-bottom: -1.5rem;
+  }
+  .row {
     position: relative;
-    display: flex;
-    flex-direction: column;
-    padding: 1.25rem;
-    border: 1px solid var(--rule);
-    background: var(--paper);
-    transition: border-color 0.2s;
+    display: grid;
+    grid-template-columns: 6.5rem 1fr;
+    gap: 0 1rem;
+    padding-block: 1.5rem;
+
+    + .row {
+      border-top: 1px solid var(--rule);
+    }
+    h3 {
+      font-family: var(--font-jaini), var(--text);
+      font-size: 1.6rem;
+      line-height: 1.19;
+    }
+    p {
+      margin-top: 0.25rem;
+    }
+    .row-stack {
+      color: var(--soft);
+      font-size: 1.035rem;
+      line-height: 1.55;
+    }
   }
-  .card h2 {
-    font-size: 1.68rem;
-    line-height: 1.19;
-  }
-  .card:hover {
-    border-color: var(--accent);
-  }
-  .card-link {
-    display: flex;
-    justify-content: space-between;
-    gap: 0.5rem;
+  .row-link {
     transition: color 0.2s;
   }
-  .card-link::after {
+  .row-link::after {
     content: "";
     position: absolute;
     inset: 0;
   }
-  .card:hover .card-link {
+  .row:hover .row-link {
     color: var(--accent);
+  }
+  .thumbnail {
+    width: 100%;
+    margin-top: 0.2rem;
+    border: 1px solid var(--rule);
+    background: var(--paper);
+    transition: border-color 0.2s;
+  }
+  .row:is(:hover, :focus-within) .thumbnail {
+    border-color: var(--accent);
+  }
+
+  /* A diagram. Its lines are rows of dots, like everything else here. */
+  .diagram-line {
+    fill: none;
+    stroke: var(--soft);
+    stroke-width: 2.6;
+    stroke-linecap: round;
+    stroke-dasharray: 0 7;
+  }
+  .diagram-head {
+    fill: var(--soft);
+  }
+  .diagram-box {
+    fill: var(--paper);
+    stroke: var(--ink);
+    stroke-width: 1.25;
+    transition: fill 0.35s;
+  }
+  .diagram-outside {
+    stroke: var(--soft);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-dasharray: 0 5;
+  }
+  .diagram-main {
+    fill: color-mix(in oklab, var(--accent) 9%, var(--paper));
+    stroke: var(--accent);
+    stroke-width: 2;
+  }
+  .diagram-lid {
+    fill: none;
+  }
+  .diagram-drawing {
+    display: block;
+    width: 100%;
+    height: auto;
+    overflow: visible;
+
+    text {
+      fill: var(--soft);
+      text-anchor: middle;
+    }
+    .diagram-title {
+      fill: var(--ink);
+      font-weight: 600;
+    }
+    .diagram-label {
+      fill: var(--accent);
+    }
+  }
+  .diagram-wide {
+    display: none;
+  }
+  .diagram-narrow {
+    max-width: 26rem;
+    margin-inline: auto;
+  }
+  @media (min-width: 48rem) {
+    .diagram-wide {
+      display: block;
+    }
+    .diagram-narrow {
+      display: none;
+    }
+    .row {
+      grid-template-columns: 10.5rem 1fr;
+      gap: 0 1.75rem;
+      align-items: center;
+    }
+    .thumbnail {
+      margin-top: 0;
+    }
+  }
+  .thumbnail {
+    .diagram-line {
+      stroke-width: 1.7;
+      stroke-dasharray: 0 4;
+    }
+    .diagram-outside {
+      stroke-width: 1.4;
+      stroke-dasharray: 0 3;
+    }
+    .diagram-main {
+      fill: var(--accent);
+      stroke-width: 1.25;
+    }
+    .diagram-lid.diagram-main {
+      fill: none;
+      stroke: var(--paper);
+    }
+  }
+
+  /* The page of a project: text, with diagrams and things to play with in between. */
+  .story > * + * {
+    margin-top: 1.25rem;
+  }
+  .story > .prose > h2:first-child {
+    margin-top: 2.75rem;
+  }
+  .story > :first-child > h2:first-child {
+    margin-top: 0;
+  }
+  .story > .exhibit {
+    margin-block: 2.25rem;
+  }
+  .exhibit figcaption {
+    margin-top: 1rem;
+    color: var(--soft);
+    font-size: 1.035rem;
+    line-height: 1.55;
+    text-wrap: pretty;
+  }
+  .play {
+    padding: 1.25rem;
+    border: 1px solid var(--rule);
+    font-size: 1.035rem;
+    line-height: 1.5;
+
+    > * + * {
+      margin-top: 1.25rem;
+    }
+    h4 {
+      color: var(--soft);
+    }
+    output {
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .slider {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 0 1rem;
+
+    output {
+      color: var(--soft);
+    }
+    input {
+      grid-column: 1 / -1;
+      width: 100%;
+      height: 2rem;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+  }
+  .play-sliders {
+    display: grid;
+    gap: 0.5rem 2rem;
+
+    @media (min-width: 48rem) {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+  .play-choice {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+
+    .button {
+      height: auto;
+      min-height: 2.75rem;
+      padding-block: 0.4rem;
+      line-height: 1.3;
+      text-align: left;
+      white-space: normal;
+      cursor: pointer;
+    }
+    [aria-pressed="true"] {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    :disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+  }
+  /* What stands out: the best fact, the chunks that answer a question, a ticket that failed. */
+  .play-hot {
+    border-color: var(--accent) !important;
+  }
+
+  .play-log {
+    padding: 0.75rem 1rem;
+    overflow-x: auto;
+    background: color-mix(in oklab, var(--ink) 6%, var(--paper));
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.8;
+    white-space: pre;
+
+    li:not(:last-child) {
+      color: var(--soft);
+    }
+  }
+  .play-board {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+
+    section {
+      min-height: 11rem;
+    }
+    @media (min-width: 48rem) {
+      grid-template-columns: repeat(4, 1fr);
+
+      section {
+        min-height: 16rem;
+      }
+    }
+  }
+  .play-ticket {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.65rem;
+    border: 1px solid var(--rule);
+    line-height: 1.35;
+    text-wrap: balance;
+
+    small {
+      display: block;
+      margin-top: 0.2rem;
+      color: var(--soft);
+      font-size: 0.92rem;
+    }
+  }
+
+  .play-ranking {
+    --row: 5.1rem;
+    position: relative;
+    height: calc(var(--facts) * var(--row));
+
+    li {
+      position: absolute;
+      inset: 0 0 auto;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0 1rem;
+      align-items: center;
+      height: calc(var(--row) - 0.5rem);
+      padding: 0.35rem 0.75rem;
+      border: 1px solid var(--rule);
+      background: linear-gradient(color-mix(in oklab, var(--ink) 8%, var(--paper)) 0 0) 0 0 / calc(var(--share) * 100%) 100% no-repeat;
+      line-height: 1.3;
+      transform: translateY(calc(var(--place) * var(--row)));
+      transition: transform 0.6s cubic-bezier(0.3, 0.8, 0.3, 1), background-size 0.6s, border-color 0.3s;
+    }
+    @media (min-width: 48rem) {
+      --row: 3.75rem;
+    }
+  }
+
+  .play-chunks {
+    display: grid;
+    gap: 0.5rem;
+
+    li {
+      padding: 0.5rem 0.75rem;
+      border: 1px solid var(--rule);
+      transition: opacity 0.3s, border-color 0.3s;
+    }
+    mark {
+      background: none;
+      color: var(--accent);
+    }
+    &[data-asked="true"] li:not(.play-hot) {
+      opacity: 0.5;
+    }
+  }
+
+  .play-total {
+    display: flex;
+    justify-content: space-between;
+    font-size: 1.265rem;
+    font-weight: 600;
+  }
+  .play-scale {
+    position: relative;
+    height: 10px;
+    margin: 0.5rem 5px 0;
+    background: var(--dots) 50% 50% / 8px 8px repeat-x;
+
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -4px auto -4px 50%;
+      width: 1px;
+      background: var(--soft);
+    }
+    span {
+      position: absolute;
+      top: -3px;
+      width: 16px;
+      height: 16px;
+      margin-left: -8px;
+      border-radius: 50%;
+      background: var(--accent);
+      transition: left 0.2s;
+    }
+  }
+
+  .play-terminals {
+    display: grid;
+    gap: 0.75rem;
+
+    @media (min-width: 48rem) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    section {
+      padding: 0.6rem 0.75rem;
+      background: color-mix(in oklab, var(--ink) 6%, var(--paper));
+      font-family: var(--font-mono);
+      font-size: 0.87rem;
+      line-height: 1.6;
+    }
+    h4 {
+      display: flex;
+      justify-content: space-between;
+    }
+    h4 button {
+      min-height: 1.75rem;
+      color: var(--accent);
+      cursor: pointer;
+    }
+    h4 button:hover {
+      text-decoration: underline;
+    }
+    ol {
+      min-height: 6.4em;
+      overflow-wrap: anywhere;
+    }
+    form {
+      display: flex;
+      gap: 0.5ch;
+    }
+    input {
+      flex: 1;
+      min-width: 0;
+      outline-offset: 2px;
+    }
+  }
+  .play-state code {
+    font-family: var(--font-mono);
+    font-size: 0.87em;
+  }
+
+  /* Every dot is a claim that's waiting. */
+  .play-topic {
+    display: flex;
+    flex-wrap: wrap;
+    align-content: flex-start;
+    gap: 6px;
+    min-height: 5.25rem;
+    margin-top: 0.6rem;
+
+    span {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+    @media (min-width: 48rem) {
+      min-height: 2.5rem;
+    }
+  }
+  .play-workers {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.5rem;
+
+    @media (min-width: 48rem) {
+      grid-template-columns: repeat(3, 1fr);
+    }
+    li {
+      display: grid;
+      gap: 0.35rem;
+      padding: 0.6rem 0.75rem;
+      border: 1px solid var(--rule);
+    }
+    small {
+      color: var(--soft);
+      font-size: 0.92rem;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  .play-meter {
+    height: 8px;
+    background: linear-gradient(var(--accent) 0 0) 0 0 / calc(var(--share) * 100%) 100% no-repeat color-mix(in oklab, var(--ink) 10%, var(--paper));
+    transition: background-size 0.3s;
+  }
+
+  .play-plot {
+    color: var(--soft);
+
+    svg {
+      display: block;
+      width: 100%;
+      margin-block: 0.25rem;
+      border: solid var(--rule);
+      border-width: 0 0 1px 1px;
+      overflow: visible;
+    }
+    circle {
+      fill: color-mix(in oklab, var(--ink) 18%, var(--paper));
+      transition: fill 0.2s;
+    }
+    .play-fits {
+      fill: var(--ink);
+    }
+    .play-best {
+      fill: var(--accent);
+    }
+    > :last-child {
+      display: block;
+      text-align: right;
+    }
+  }
+
+  .play-day {
+    position: relative;
+    height: 10px;
+    margin: 1.75rem 7px 0;
+    background: var(--dots) 50% 50% / 8px 8px repeat-x;
+
+    span {
+      position: absolute;
+      top: -2px;
+      width: 14px;
+      height: 14px;
+      margin-left: -7px;
+      border-radius: 50%;
+      background: var(--accent);
+    }
+  }
+  .play-plan {
+    columns: 2;
+    min-height: 9.5rem;
+    font-variant-numeric: tabular-nums;
+
+    li {
+      break-inside: avoid;
+    }
+    span {
+      margin-right: 0.5ch;
+      color: var(--soft);
+    }
+    @media (min-width: 48rem) {
+      columns: 3;
+      min-height: 6.2rem;
+    }
+  }
+
+  .play-canvas {
+    display: block;
+    width: 100%;
+    height: 19rem;
   }
 
   /* Links for keyboards, screen readers and AI agents. Seen only when focused. */
@@ -638,6 +1117,14 @@
   [data-moved] .body {
     animation-delay: 0.07s;
   }
+  /* The dots of a diagram go where the data goes. In the list of projects, only when you point at one. */
+  .diagram-drawing .diagram-line,
+  .row:is(:hover, :focus-within) .diagram-line {
+    animation: flow 0.9s linear infinite;
+  }
+  .row:is(:hover, :focus-within) .diagram-line {
+    --step: -8;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -664,13 +1151,16 @@
   .site :is(h2, h3) {
     break-after: avoid;
   }
-  .site :is(li, pre, .card) {
+  .site :is(li, pre, .exhibit) {
     break-inside: avoid;
   }
 }
 
 @keyframes appear {
   from { opacity: 0; }
+}
+@keyframes flow {
+  to { stroke-dashoffset: var(--step, -14); }
 }
 @keyframes arrive {
   from { opacity: 0; transform: translateY(10px); }

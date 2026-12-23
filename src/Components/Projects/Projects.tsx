@@ -3,7 +3,11 @@
 import React, { useRef, useState } from 'react';
 import Draggable from 'react-draggable';
 import styled, { createGlobalStyle } from 'styled-components';
-import { profile } from '@/src/config/profile';
+import { profile, type Project } from '@/src/config/profile';
+import { slugOf } from '@/src/projects/slug';
+
+/** Something that isn't public opens its page on the site. */
+const addressOf = ({ name, url }: Project) => url ?? `/projects/${slugOf(name)}`;
 
 // ─── Win95 Design Tokens ──────────────────────────────────────────────────────
 const W = {
@@ -396,8 +400,8 @@ const Projects = ({ onClose }: ProjectsProps) => {
                     <TR
                       key={p.name}
                       selected={selectedRow === p.name}
-                      onClick={() => handleRowClick(p.name, p.url)}
-                      onDoubleClick={() => handleRowDblClick(p.url)}
+                      onClick={() => handleRowClick(p.name, addressOf(p))}
+                      onDoubleClick={() => handleRowDblClick(addressOf(p))}
                     >
                       <TD style={{ textAlign: 'center', fontSize: 16 }}>{p.icon}</TD>
                       <TD style={{ fontWeight: 'bold' }}>{p.name}</TD>
@@ -414,7 +418,7 @@ const Projects = ({ onClose }: ProjectsProps) => {
                       </TD>
                       <TD>
                         <LinkBtn
-                          onClick={e => { e.stopPropagation(); window.open(p.url,'_blank'); }}
+                          onClick={e => { e.stopPropagation(); window.open(addressOf(p),'_blank'); }}
                           style={selectedRow === p.name ? { color: '#aaccff' } : {}}
                         >
                           Open ↗

@@ -1,7 +1,7 @@
 import type { NextConfig } from 'next';
 
 const pages = ['/', '/experience', '/projects', '/blogs'];
-const post = '/blogs/:slug([^/.]+)';
+const post = '/blogs/:slug([^/.]+)', project = '/projects/:slug([^/.]+)';
 
 // AI agents often ask for Markdown and accept HTML as a second choice.
 const wantsMarkdown = [{ type: 'header' as const, key: 'accept', value: '.*text/markdown.*' }];
@@ -23,7 +23,7 @@ const nextConfig: NextConfig = {
 
   // Every page tells agents about /llms.txt before they have read a byte of HTML.
   headers: async () =>
-    [...pages, post].map(source => ({
+    [...pages, post, project].map(source => ({
       source,
       headers: [
         { key: 'Link', value: '</llms.txt>; rel="alternate"; type="text/plain", </llms.txt>; rel="llms-txt"' },
@@ -35,6 +35,8 @@ const nextConfig: NextConfig = {
     beforeFiles: [
       { source: `${post}.md`, destination: '/md/:slug' },
       { source: post, has: wantsMarkdown, destination: '/md/:slug' },
+      { source: `${project}.md`, destination: '/md/projects/:slug' },
+      { source: project, has: wantsMarkdown, destination: '/md/projects/:slug' },
       ...pages.map(source => ({ source, has: wantsMarkdown, destination: '/md' })),
     ],
     afterFiles: [],

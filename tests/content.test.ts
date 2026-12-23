@@ -6,6 +6,7 @@ import { agentsText, postText } from '../src/config/agentsText';
 import { profile } from '../src/config/profile';
 import { pages } from '../src/config/site';
 import type { SceneName } from '../src/plate/figures';
+import { allArticles } from '../src/projects/articles';
 import { CAPTIONS } from '../src/site/scenes';
 
 const inPublic = (path: string) => fs.existsSync(`public${path}`);
@@ -26,7 +27,8 @@ function wordsIn(path: string): string {
 
 describe('links to our own pages and files work', () => {
   const known = new Set<string>([
-    ...pages.map(page => page.path), ...allPosts().map(post => `/blogs/${post.slug}`), '/windows', '/llms.txt',
+    ...pages.map(page => page.path), ...allPosts().map(post => `/blogs/${post.slug}`), ...allArticles().map(({ slug }) => `/projects/${slug}`),
+    '/windows', '/llms.txt',
   ]);
 
   test('the resume is there', () => {
@@ -40,7 +42,7 @@ describe('links to our own pages and files work', () => {
     expect(words).not.toMatch(/(\d-?){10}/);
   });
 
-  test.each(allPosts().map(post => [post.slug, post]))('in %s', (_, post) => {
+  test.each([...allPosts(), ...allArticles()].map(page => [page.slug, page]))('in %s', (_, post) => {
     const links = [...post.markdown.matchAll(/\]\((\/[^)\s#]*)/g)].map(match => match[1]);
     expect(links.filter(link => !known.has(link) && !inPublic(link))).toEqual([]);
   });
@@ -61,9 +63,8 @@ describe('/llms.txt', () => {
       ...profile.experience.flatMap(job => [job.title, job.period, ...job.highlights]),
       ...profile.education.flatMap(study => [study.degree, study.school]),
       ...profile.hackathons.map(event => event.name),
-      ...profile.certifications.map(item => item.name),
       ...profile.skills.flatMap(group => group.items),
-      ...profile.projects.flatMap(project => [project.name, project.url]),
+      ...profile.projects.flatMap(project => [project.name, project.url ?? project.name]),
       ...allPosts().map(post => post.title),
     ];
     expect(expected.filter(item => !text.includes(item))).toEqual([]);

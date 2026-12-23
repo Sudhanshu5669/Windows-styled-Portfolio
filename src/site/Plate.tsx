@@ -52,6 +52,7 @@ interface Running {
 }
 
 interface Props {
+  /** The drawings on blog posts and project pages, by address. */
   posts: Record<string, readonly Scene[]>;
   /** What the page says. */
   children: React.ReactNode;
@@ -138,18 +139,18 @@ export default function Plate({ posts, children, footer }: Props) {
   // Decide what to draw.
   useEffect(() => {
     if (!running) return;
-    const { engine, canvas, plate: { hold, noteFor } } = running;
+    const { engine, canvas, plate: { hold, noteFor, pointAt } } = running;
     const boxes = scenes.map((_, i) => stages.current[i]!);
     /** How much of each drawing is on screen. Empty before the first look. */
     const seen: number[] = [];
     /** Which one has the dots, and whether they are out in the margins instead. */
     let active = 0, aside: boolean | undefined;
-    /** The solid that is held up to the fire, on the projects page. */
-    let solid = 0;
+    /** The solid that is held up to the fire in the cave. */
+    let solid = scenes[0].solid ?? 0;
 
     const draw = () => {
       const { figure, passing } = scenes[active];
-      // A blog post is for reading, so there the margins stay empty.
+      // Blog posts and project pages are for reading, so there the margins stay empty.
       if (aside && !passing) engine.show(margin, boxes[active]);
       else engine.show(figure, boxes[active], figure === 'cave' ? solid : 0);
     };
@@ -176,18 +177,21 @@ export default function Plate({ posts, children, footer }: Props) {
     const size = new ResizeObserver(settle); // margins come and go with the size of the window
     size.observe(canvas);
 
-    // On the projects page, pointing at a project (or tabbing to it) holds its solid up.
+    const still = matchMedia(STILL);
+    // On the projects page, pointing at a project (or tabbing to it) holds its solid up. On the experience page, pointing
+    // at an entry lights up its trunk.
     const point = (e: Event) => {
-      const found = (e.target as Element).closest?.('[data-solid]')?.getAttribute('data-solid');
-      hold(found ? Number(found) : -1);
-      if (!found) return;
-      solid = Number(found);
-      if (!aside) draw();
+      const numberOf = (name: string) => Number((e.target as Element).closest?.(`[${name}]`)?.getAttribute(name) ?? -1);
+      const project = numberOf('data-solid');
+      hold(project);
+      if (project >= 0) solid = project;
+      const changed = pointAt(numberOf('data-entry'));
+      // Without motion, a drawing only changes when it's asked to.
+      if (!aside && (project >= 0 || (changed && still.matches))) draw();
     };
     document.addEventListener('pointerover', point);
     document.addEventListener('focusin', point);
 
-    const still = matchMedia(STILL);
     const ticking = setInterval(() => {
       const { figure } = scenes[active];
       // Without motion there is nothing to do or to wait for, except on the monitor.
@@ -229,7 +233,7 @@ export default function Plate({ posts, children, footer }: Props) {
 
   const drawings = scenes.map(({ figure, boxed, passing, last }, i) => (
     // Not keyed by drawing: the first box stays when the page changes, and the canvas in it does too.
-    <figure key={i} className={last ? 'plate section' : 'plate'} data-boxed={boxed} data-passing={passing} data-last={last}>
+    <figure key={i} className={last ? 'plate section' : 'plate'} data-figure={figure} data-boxed={boxed} data-passing={passing} data-last={last}>
       <div className="stage" ref={box => { stages.current[i] = box; }}>
         {figure === 'monitor' && (
           <button type="button" className="deeper" aria-label="Go a layer deeper" onClick={() => running?.engine.tap()} />

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { profile } from '@/src/config/profile';
 import { siteUrl } from '@/src/config/site';
+import { allArticles } from '@/src/projects/articles';
 import JsonLd from '@/src/site/JsonLd';
 import { pageMeta } from '@/src/site/meta';
 import { typeset } from '@/src/site/typeset';
@@ -42,9 +43,9 @@ export default function AboutPage() {
         <section className="section">
           <h2>Things I’ve built</h2>
           <ul className="mt-4 space-y-4">
-            {profile.projects.slice(0, 3).map(project => (
-              <li key={project.name}>
-                <h3><a href={project.url} className="link font-semibold">{project.name}</a></h3>
+            {allArticles().slice(0, 3).map(({ slug, project }) => (
+              <li key={slug}>
+                <h3><Link href={`/projects/${slug}`} className="link font-semibold">{project.name}</Link></h3>
                 <p className="text-soft">{typeset(project.description.split(/(?<=\.) /)[0])}</p>
               </li>
             ))}

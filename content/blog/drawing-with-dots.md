@@ -28,7 +28,7 @@ float size = mix(ink, chalk, dark);
 
 Each dot is 16 bytes: where it belongs, which way its surface faces, and what it's part of. That gets sent to the graphics card once.
 
-From then on the card does the work. For every frame it figures out where each dot should be, pulls the dot there with a small spring, and writes the answer back into its own memory. This is called transform feedback. JavaScript only sends a few numbers, like the time and where your cursor is. Krishna and Kaliya need more than that, so for them it also sends a skeleton: where every joint is. For the monitor on the front page it's a list of everything on the screen. On my laptop that costs less than a third of a millisecond per frame, and drawing the result takes the graphics card a little over one.
+From then on the card does the work. For every frame it figures out where each dot should be, pulls the dot there with a small spring, and writes the answer back into its own memory. This is called transform feedback. JavaScript only sends a few numbers, like the time and where your cursor is. Krishna, Kaliya and the banyan need more than that, so for them it also sends a skeleton: where every joint is. For the monitor on the front page it's a list of everything on the screen. On my laptop that costs less than a third of a millisecond per frame, and drawing the result takes the graphics card a little over one.
 
 ## Nobody draws the shadow
 

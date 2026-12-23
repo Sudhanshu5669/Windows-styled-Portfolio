@@ -6,9 +6,7 @@
 
 import { mix, smooth } from '../../maths';
 import { Piece, Rig, type Curve } from '../../rig';
-
-/** The side the wind blows to: -1 is the left and 1 the right. NEXT_PUBLIC_WIND_DIRECTION in .env says which. */
-export const LEE = process.env.NEXT_PUBLIC_WIND_DIRECTION === 'right' ? 1 : -1;
+import { LEE } from '../../wind';
 
 export const rig = new Rig();
 

@@ -305,7 +305,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   let leanX = 0, leanY = 0, touch = 0;
   const pointer = { x: 0, y: 0 };
   const moment: Moment = {
-    time: 0, dt: 0, since: 0, still: false, pointer: null, pressed: false, beside: false, scrolled: 0, half: 0, column: 0,
+    time: 0, dt: 0, since: 0, still: false, pointer: null, pressed: false, beside: false, scrolled: 0, half: 0, column: 0, project,
   };
 
   function measure(): void {
@@ -381,6 +381,13 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     matrix.set([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
   }
 
+  /** Where a place in the drawing turns up, and how much larger things look there. */
+  function project(px: number, py: number, pz: number) {
+    const m = matrix, x = px - cam.at[0], y = py - cam.at[1], z = pz - cam.at[2];
+    const zoom = CAMERA_DISTANCE / (CAMERA_DISTANCE - (m[2] * x + m[5] * y + m[8] * z));
+    return { x: (m[0] * x + m[3] * y + m[6] * z) * zoom, y: (m[1] * x + m[4] * y + m[7] * z) * zoom, zoom };
+  }
+
   function paint(groups: Group[]): void {
     for (const { layout, dots } of groups) {
       gl!.bindVertexArray(layout[now]);
@@ -403,10 +410,8 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
         // A new drawing lets the dots drift first. A new solid in the same cave does not.
         if (next.move !== current?.move) since = 0;
         current = next;
-        if (stage !== wanted.stage) {
-          stage = wanted.stage;
-          beside = options.beside(stage);
-        }
+        stage = wanted.stage;
+        beside = options.beside(stage); // the same box can be next to a title on one page, and not on another
         wanted = null;
         fresh = first = true;
       } else if (still) {
@@ -532,13 +537,10 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.bindVertexArray(null);
 
     if (figure.anchor && options.onAnchor) {
-      const { p, size, shown } = figure.anchor(time);
-      const x = p[0] - cam.at[0], y = p[1] - cam.at[1], z = p[2] - cam.at[2];
-      const m = matrix;
-      const zoom = CAMERA_DISTANCE / (CAMERA_DISTANCE - (m[2] * x + m[5] * y + m[8] * z));
+      const { p, size, shown } = figure.anchor(time), { x, y, zoom } = project(...p);
       options.onAnchor(
-        page.left - box.left + view.x + (m[0] * x + m[3] * y + m[6] * z) * zoom * unit,
-        page.top - box.top + view.y - (m[1] * x + m[4] * y + m[7] * z) * zoom * unit,
+        page.left - box.left + view.x + x * unit,
+        page.top - box.top + view.y - y * unit,
         size * zoom * unit,
         shown && since > 0.6 || (still && shown),
       );
@@ -625,6 +627,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   };
   addEventListener('pointerup', release, on);
   addEventListener('pointercancel', release, on);
+  addEventListener('blur', () => { pressed = false; }, on); // whoever lets go in another window doesn't do so here
   document.documentElement.addEventListener('pointerleave', () => { mouse = null; pressed = false; }, on);
 
   canvas.addEventListener('webglcontextlost', e => {

@@ -21,6 +21,7 @@ npm run check    # lint, tests and a production build. Run it before pushing.
 | Anything about me: jobs, projects, skills, links | `src/config/profile.ts` |
 | The resume | Replace `public/files/resume.pdf`, with a copy that has no phone number on it |
 | A blog post | `content/blog/` |
+| How a project works | `content/projects/`, and `src/projects/diagrams.ts` for its diagrams |
 
 Everything reads from `profile.ts`: the pages, the old desktop, `/llms.txt` and what search engines are told. Change it there and it changes everywhere.
 
@@ -40,7 +41,22 @@ draft: true
 The post, in Markdown.
 ```
 
-`figure` picks its drawing: `monitor`, `krishna`, `ship`, `sisyphus`, `cave`, `river` or `abyss`. Take out `draft: true` to publish it. If something is wrong with a file, the build stops and says what.
+`figure` picks its drawing: `monitor`, `krishna`, `ship`, `banyan`, `cave`, `river` or `abyss`. Take out `draft: true` to publish it. If something is wrong with a file, the build stops and says what.
+
+### Adding a project
+
+1. Add it to `projects` in `profile.ts`. They are listed in that order, in one group for every company they were built `for`, and one for the rest. The first three are also on the front page.
+2. Write its page. "DocChat RAG" is in `content/projects/docchat-rag.md`, and only needs a `description` at the top. Keep that to two lines, so that the drawing doesn't move down.
+3. Describe its diagram in `src/projects/diagrams.ts`, under the same name as the file: a list of boxes, a list of lines, and a grid that says what goes where, once for wide screens and once for phones. The small picture in the list is drawn from the same description.
+
+In the text, a diagram or something to play with stands on a line of its own:
+
+```md
+![What it shows, in a sentence.](diagram:docchat-rag)
+![What to try.](play:chunks)
+```
+
+What you can play with is in `src/projects/plays`. Each is a component, with its rules in a file next to it so that the tests can check them. Those rules are the ones of the real project. Where the numbers are made up, the caption says so.
 
 ## The drawings
 
@@ -51,7 +67,9 @@ They live in `src/plate`. Each one is a file in `figures/`, or a folder if it's 
 
 Living things also have a skeleton (`rig.ts`). Every frame the figure says where the joints are, and the graphics card hangs the dots on them. `limb.ts` has the ways to draw on a limb: fill it in, outline it, cover it in scales, or put a line on it. How Krishna dances is in `figures/krishna/dance.ts`, worked out from the beat alone, so the tests can look at any moment of it. The same file says where Kaliya's heads and the loops of his body are. What is loose on him is different: `wind.ts` simulates how cloth, hair and feathers move in the wind, and `figures/krishna/wind.ts` says how hard it blows and how heavy everything is.
 
-The wind on Krishna blows to the left. To turn it round, put `NEXT_PUBLIC_WIND_DIRECTION=right` in `.env`. His clothes, his hair and his feather will all fly that way.
+The wind blows to the left. To turn it round, put `NEXT_PUBLIC_WIND_DIRECTION=right` in `.env`. Krishna's clothes, his hair and his feather will all fly that way, and so will the leaves of the banyan.
+
+The banyan grows out of `profile.ts`: add a job there and the tree gets another trunk. What began first is the trunk in the middle, and the longer something went on, the thicker its trunk is. So they get thicker by themselves, month after month. What has no period gets a thin one. `trunks` has a few more of those, for things that are only on the tree. A trunk says the name of its entry and how long it took, unless the entry has a `trunk`: then it says just that. The root that hasn't reached the ground yet stands for `status`. For this, periods have to look like `Aug 2023 - May 2027` or `May 2026 - Present`. If one doesn't, the build stops and says so. In `figures/banyan/`, `entries.ts` says what the trunks stand for, and `tree.ts` where everything is at any age, from a seed (0) to today (1).
 
 The monitor plays one short act after another, from a line of code down to the switches it runs on. An act is a file in `figures/monitor/acts/`. It draws a few things on a screen of 180 by 135 dots (`screen.ts` has the pen), and `pose(t)` says where they are `t` seconds after the start. Its place in the list in `acts/index.ts` is its place in the show. What the acts say has to be true: the network really reads the digits, the path really is the shortest, and the tests check it. The name on the casing is in `casing.ts`.
 
@@ -63,7 +81,7 @@ The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the s
 | --- | --- | --- |
 | About | A monitor, and what's under its screen | Pressing it |
 | About, at the very end | Krishna dancing on Kaliya, who is as wide as the page | Pressing and holding |
-| Experience | Sisyphus | Pressing and holding |
+| Experience | A banyan, with a trunk for every entry | Pointing at a trunk or an entry, and pressing and holding |
 | Projects | Plato's cave | Pointing at a project |
 | Blogs | Heraclitus' river | Clicking what floats past |
 | 404 | Nietzsche's abyss | Moving the cursor |

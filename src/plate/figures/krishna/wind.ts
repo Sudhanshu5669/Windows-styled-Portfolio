@@ -1,7 +1,7 @@
 // The wind, and everything on Krishna that is loose.
 
-import { Loose, Wind } from '../../wind';
-import { feather, hair, LEE, LYING, PLEATS, pleats, POISE, pose, rig, SASH, sashes } from './dance';
+import { LEE, Loose, Wind } from '../../wind';
+import { feather, hair, LYING, PLEATS, pleats, POISE, pose, rig, SASH, sashes } from './dance';
 
 /** In units per second. It's a breeze: about ten kilometres an hour. */
 const BREEZE = 2.1;

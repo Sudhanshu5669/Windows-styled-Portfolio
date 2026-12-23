@@ -1,14 +1,14 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import { Marked } from 'marked';
 import type { SceneName } from '../plate/figures';
 import { typeset } from '../site/typeset';
+import { minutesOf, readSource, toHtml } from './markdown';
 
 // Blog posts are Markdown files in content/blog. The file name is the address.
 // They are read while the site is being built, so none of this reaches visitors.
 
 const FOLDER = path.join(process.cwd(), 'content/blog');
-const FIGURES: readonly SceneName[] = ['monitor', 'krishna', 'ship', 'sisyphus', 'cave', 'river', 'abyss'];
+const FIGURES: readonly SceneName[] = ['monitor', 'krishna', 'ship', 'banyan', 'cave', 'river', 'abyss'];
 
 export interface Post {
   slug: string;
@@ -30,23 +30,13 @@ export function parsePost(slug: string, source: string): Post {
   if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(slug)) {
     fail('the file name should be lowercase words joined by hyphens, like my-first-post.md');
   }
-  const parts = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/.exec(source);
-  if (!parts) return fail('it should start with a block of settings between two lines of ---');
-
-  const settings = new Map<string, string>();
-  for (const line of parts[1].split(/\r?\n/)) {
-    if (!line.trim()) continue;
-    const at = line.indexOf(':');
-    if (at < 1) fail(`"${line}" should look like "name: value"`);
-    settings.set(line.slice(0, at).trim(), line.slice(at + 1).trim().replace(/^(["'])(.*)\1$/, '$2'));
-  }
-  const need = (name: string) => settings.get(name) || fail(`"${name}" is missing`);
+  const { setting, need, markdown } = readSource(source, fail);
 
   const date = need('date');
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || new Date(date).toISOString().slice(0, 10) !== date) {
     fail(`"${date}" is not a real date in the form 2026-01-31`);
   }
-  const figure = (settings.get('figure') ?? 'river') as SceneName;
+  const figure = (setting('figure') ?? 'river') as SceneName;
   if (!FIGURES.includes(figure)) fail(`figure "${figure}" should be one of ${FIGURES.join(', ')}`);
 
   return {
@@ -55,8 +45,8 @@ export function parsePost(slug: string, source: string): Post {
     description: typeset(need('description')),
     date,
     figure,
-    draft: settings.get('draft') === 'true',
-    markdown: parts[2].trim(),
+    draft: setting('draft') === 'true',
+    markdown,
   };
 }
 
@@ -75,20 +65,9 @@ export function allPosts(): Post[] {
   return posts;
 }
 
-const markdown = new Marked({
-  // Only plain text is touched. Code keeps its straight quotes.
-  walkTokens(token) {
-    if (token.type === 'text' && !('tokens' in token && token.tokens)) token.text = typeset(token.text);
-  },
-});
+export const minutes = (post: Post) => minutesOf(post.markdown);
 
-/** Minutes it takes to read, at 220 words a minute. */
-export const minutes = (post: Post): number =>
-  Math.max(1, Math.round(post.markdown.split(/\s+/).length / 220));
-
-/** The post as HTML. Long lines of code scroll sideways, so keyboards need to reach them. */
-export const postHtml = (post: Post) =>
-  markdown.parse(post.markdown, { async: false }).replaceAll('<pre>', '<pre tabindex="0">');
+export const postHtml = (post: Post) => toHtml(post.markdown);
 
 export const readableDate = (date: string) =>
   new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })

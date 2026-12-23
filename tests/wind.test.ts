@@ -83,13 +83,16 @@ describe('something loose that is held at one end', () => {
 async function krishna(side?: string) {
   vi.stubEnv('NEXT_PUBLIC_WIND_DIRECTION', side);
   vi.resetModules();
-  const [dance, wind] = await Promise.all([import('../src/plate/figures/krishna/dance'), import('../src/plate/figures/krishna/wind')]);
+  const [dance, wind, { LEE }] = await Promise.all([
+    import('../src/plate/figures/krishna/dance'), import('../src/plate/figures/krishna/wind'), import('../src/plate/wind'),
+  ]);
   vi.unstubAllEnvs();
   const { feather, hair, LYING, pleats, POISE, rig, sashes } = dance;
   /** Where the middle of a strip is, this part of the way along it. */
   const along = (strip: Strip, part: number) => rig.between(strip, 0, part * (strip[0].last - strip[0].first));
   return {
     ...dance,
+    LEE,
     along,
     move: wind.move,
     settle: wind.settle,

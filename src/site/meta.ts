@@ -12,13 +12,15 @@ interface Page {
   figure: SceneName;
   /** Only for blog posts. */
   date?: string;
+  /** True when the page also exists as Markdown, at the same address with .md on the end. */
+  asMarkdown?: boolean;
 }
 
 /**
  * What search engines and link previews are told about a page. Next replaces
  * nested metadata instead of merging it, so every page gets the full set here.
  */
-export function pageMeta({ path, title, description, figure, date }: Page): Metadata {
+export function pageMeta({ path, title, description, figure, date, asMarkdown = Boolean(date) }: Page): Metadata {
   const shared = {
     title: title ?? `${profile.name}, ${profile.role}`,
     description,
@@ -30,7 +32,7 @@ export function pageMeta({ path, title, description, figure, date }: Page): Meta
   return {
     title: title ?? { absolute: shared.title },
     description,
-    alternates: { canonical: path, ...(date && { types: { 'text/markdown': `${path}.md` } }) },
+    alternates: { canonical: path, ...(asMarkdown && { types: { 'text/markdown': `${path}.md` } }) },
     openGraph: date
       ? { ...shared, type: 'article', publishedTime: date, authors: [profile.name] }
       : { ...shared, type: 'website' },
