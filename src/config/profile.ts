@@ -41,17 +41,17 @@ export const profile = {
   firstName: 'Sudhanshu',
   role: 'Software Engineer Intern',
   company: 'Bajaj Finserv Health',
-  headline: 'Full-stack developer building robust web apps & keeping the 90s alive.',
+  headline: 'Full-stack developer building scalable agentic solutions and occasionally experimenting how far I can push a single AI model.',
   status: 'Open to opportunities',
 
-  /** Under your name on the front page. Keep it to about 20 words. */
+  /** Under your name on the front page. Keep it to about 25 words. */
   intro:
-    'Software engineer intern at Bajaj Finserv Health, building robust web apps and keeping the 90s alive. Open to opportunities.',
+    'Software engineer intern at Bajaj Finserv Health, building scalable agentic solutions and occasionally experimenting how far I can push a single AI model. Open to opportunities.',
 
   /** The front page, one entry per section. The first one needs no heading. */
   about: [
     {
-      body: "I genuinely enjoy the craft: not just shipping features, but understanding why something works and making it work better. I wanted this site to feel like me. A little retro, a little obsessive about detail, and impossible to mistake for a template.",
+      body: "I enjoy building things, especially automating stuff. Plus I am a bit obsessive about details and making everything look as fabulous as possible. My portfolio is born out of that obsession. If you need a problem solved and care about making your brand look good, I might be the answer you've been looking for.",
     },
     {
       heading: 'Beyond the IDE',
