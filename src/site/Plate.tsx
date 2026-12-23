@@ -4,7 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Engine, Palette } from '../plate/engine';
 import type { FigureName, SceneName } from '../plate/figures';
-import { CAPTIONS, LOST, SCENES, type Scene } from './scenes';
+import { CAPTIONS, LOST, marginOf, SCENES, type Scene } from './scenes';
 
 // The drawings on every page. They live in the shared layout, so they survive
 // navigation and one picture can turn into the next. The text never waits for
@@ -61,7 +61,7 @@ interface Props {
 
 export default function Plate({ posts, children, footer }: Props) {
   const path = usePathname();
-  const scenes = SCENES[path] ?? posts[path] ?? LOST;
+  const scenes = SCENES[path] ?? posts[path] ?? LOST, margin = marginOf(path);
 
   /** The box of every drawing on the page. */
   const stages = useRef<(HTMLDivElement | null)[]>([]);
@@ -150,7 +150,7 @@ export default function Plate({ posts, children, footer }: Props) {
     const draw = () => {
       const { figure, passing } = scenes[active];
       // A blog post is for reading, so there the margins stay empty.
-      if (aside && !passing) engine.show('elements', boxes[active]);
+      if (aside && !passing) engine.show(margin, boxes[active]);
       else engine.show(figure, boxes[active], figure === 'cave' ? solid : 0);
     };
     // Only a canvas behind the whole page has margins to go to.
@@ -198,7 +198,7 @@ export default function Plate({ posts, children, footer }: Props) {
     // Have the other drawings ready before anyone asks for them, starting with what this page
     // may need. Those that already are cost nothing.
     const others = new Set<FigureName>([...scenes, ...Object.values(SCENES).flat()].map(scene => scene.figure));
-    if (pageWide()) others.add('elements');
+    if (pageWide()) others.add(margin);
     let cancel = () => {};
     const prepare = () => {
       for (const other of others) {
@@ -218,7 +218,7 @@ export default function Plate({ posts, children, footer }: Props) {
       document.removeEventListener('pointerover', point);
       document.removeEventListener('focusin', point);
     };
-  }, [running, scenes]);
+  }, [running, scenes, margin]);
 
   // Pages slide in after a click, but not on the first load, where it would only
   // delay the text.

@@ -3,8 +3,8 @@ import type { Stipple, Vec3 } from '../stipple';
 import { cover, solid } from './solids';
 
 // The five solids. Plato thought everything is made of them: earth, air, water
-// and fire, and one for the heavens. When the text needs the middle of the page,
-// the dots of the drawing go and stand in the margins as these.
+// and fire, and one for the heavens. When the text needs the middle of the
+// projects page, the dots of the drawing go and stand in the margins as these.
 
 const FACE = 0;
 const EDGE = 1;

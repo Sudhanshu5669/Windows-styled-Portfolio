@@ -53,6 +53,10 @@ export interface Figure {
    * soft drawings. One with hard edges would look bitten off, so it needs less.
    */
   room?: number;
+  /** How large its largest dots are, in the drawing's units. 0.0044 unless it says otherwise. Small things need finer ones. */
+  grain?: number;
+  /** Something has to be this far behind a surface to be hidden by it. 0.045 unless it says otherwise. Thin things need less. */
+  thin?: number;
   /** More numbers for the shader, four at a time (read as `u_data`). The faces of a solid, for example. */
   data?: Float32Array;
   /** The joints of a rig (see rig.ts). `live` moves the first half, and the engine keeps the frame before in the second. */

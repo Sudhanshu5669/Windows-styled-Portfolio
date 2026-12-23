@@ -55,6 +55,8 @@ The wind on Krishna blows to the left. To turn it round, put `NEXT_PUBLIC_WIND_D
 
 The monitor plays one short act after another, from a line of code down to the switches it runs on. An act is a file in `figures/monitor/acts/`. It draws a few things on a screen of 180 by 135 dots (`screen.ts` has the pen), and `pose(t)` says where they are `t` seconds after the start. Its place in the list in `acts/index.ts` is its place in the show. What the acts say has to be true: the network really reads the digits, the path really is the shortest, and the tests check it. The name on the casing is in `casing.ts`.
 
+What stands in the margins is in `figures/desk/`, with a file for each thing: three agents, a book, a floppy disk, a neural network and a keyboard. What the agents talk about is at the top of `agents.ts`, what gets typed is in `keyboard.ts`, and the label of the disk is in `floppy.ts`. `index.ts` says where everything stands. Here too the tests check that nothing is made up: the network adds its three numbers, and every letter comes from the right key. It takes a wide screen to have margins at all, and blog posts keep theirs empty.
+
 The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the spring that pulls dots into place and the shading. Dots mark the shadows in the light theme and the light in the dark one.
 
 | Page | Drawing | Try |
@@ -65,7 +67,8 @@ The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the s
 | Projects | Plato's cave | Pointing at a project |
 | Blogs | Heraclitus' river | Clicking what floats past |
 | 404 | Nietzsche's abyss | Moving the cursor |
-| Margins, while the drawing is out of sight | The five solids | Pointing at a project |
+| Margins, while the drawing is out of sight | A few things from my desk, and three agents having a chat | Touching the agents |
+| Margins of the projects page | The five solids | Pointing at a project |
 | One of the blog posts | The Ship of Theseus | Switching the theme and watching the sail |
 
 `src/site/scenes.ts` decides which page gets which drawings, and holds the captions. A drawing stands next to the title, unless it's marked `last`: then it closes the page, below the footer and with its caption above it. One that's marked `boxed` has hard edges, so it gets a box of its own inside the column, which it shares with the title by the golden ratio. There is only one canvas, so a page can have several drawings but shows one at a time: the one that's in sight.

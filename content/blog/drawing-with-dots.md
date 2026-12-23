@@ -40,7 +40,9 @@ I think Plato would have had something to say about it.
 
 The words come first. Dots shrink to nothing before they touch a line of text, the way an engraver leaves room for the title.
 
-When you scroll down a page on a wide screen, they leave the picture altogether and go and stand in the margins as five solids. Those are Plato again. He thought everything was made of them: earth, air, water, fire, and one for the heavens. On the projects page, each project gets its own.
+When you scroll down a page on a wide screen, they leave the picture altogether and go and stand in the margins: as a floppy disk, a book, a keyboard that types by itself, a small neural network that really adds up its numbers, and Claude, ChatGPT and Gemini having a chat.
+
+On the projects page they turn into five solids instead, and pointing at a project lights one of them up. Those are Plato again. He thought everything was made of them: earth, air, water, fire, and one for the heavens.
 
 They don't do that here, because this is a page for reading.
 

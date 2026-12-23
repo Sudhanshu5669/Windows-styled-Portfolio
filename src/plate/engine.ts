@@ -510,11 +510,12 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.uniformMatrix3fv(draw.at('u_cam'), false, matrix);
     g.uniform3f(draw.at('u_at'), cam.at[0], cam.at[1], cam.at[2]);
     g.uniform1f(draw.at('u_dist'), CAMERA_DISTANCE);
-    const dot = Math.max(0.82, Math.min(2, unit * 0.0044));
+    const dot = Math.max(0.82, Math.min(2, unit * (figure.grain ?? 0.0044)));
     g.uniform4f(draw.at('u_frame'), (2 * unit) / width, (2 * unit) / height, unit * ratio, dot * ratio);
     g.uniform4f(draw.at('u_canvas'), (view.x / width) * 2 - 1, 1 - (view.y / height) * 2, width, height);
     g.uniform4fv(draw.at('u_text'), clear);
     g.uniform1f(draw.at('u_room'), room);
+    g.uniform1f(draw.at('u_thin'), figure.thin ?? 0.045);
     g.uniform3f(draw.at('u_ink'), ink[0], ink[1], ink[2]);
     g.uniform3f(draw.at('u_accent'), accent[0], accent[1], accent[2]);
     g.uniform1i(draw.at('u_wide'), wide ? 1 : 0);

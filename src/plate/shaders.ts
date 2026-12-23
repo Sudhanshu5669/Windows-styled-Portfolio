@@ -135,6 +135,7 @@ uniform vec4 u_canvas; // xy middle of the drawing in clip space, zw size of the
 uniform vec4 u_text[${MAX_TEXT}]; // blocks of text: xy middle, zw half the size, in CSS pixels
 uniform float u_room; // how far from those the dots begin to shrink
 uniform bool u_hide;  // first pass: lay down invisible discs that hide what is behind a surface
+uniform float u_thin; // how far behind that surface they are
 ${ASIDE}
 flat out float v_radius;
 flat out float v_accent;
@@ -161,7 +162,7 @@ void main() {
   v_accent = a_vel.w;
   gl_PointSize = 2. * radius + 1.;
   // Linear depth. The hiding discs sit slightly behind the surface they stand for.
-  float depth = (w + (u_hide ? .045 : 0.)) / (u_dist * 2.) - 1.;
+  float depth = (w + (u_hide ? u_thin : 0.)) / (u_dist * 2.) - 1.;
   gl_Position = radius < (u_hide ? .01 : .12)
     ? vec4(2., 2., 2., 1.)
     : vec4(at * w, depth * w, w);

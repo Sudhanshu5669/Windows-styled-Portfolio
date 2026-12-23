@@ -1,4 +1,4 @@
-import type { SceneName } from '../plate/figures';
+import type { MarginName, SceneName } from '../plate/figures';
 
 /** A drawing on a page. */
 export interface Scene {
@@ -20,6 +20,9 @@ export const SCENES: Record<string, readonly Scene[]> = {
 };
 
 export const LOST: readonly Scene[] = [{ figure: 'abyss' }];
+
+/** What stands in the margins of a page while no drawing is in sight. On the projects page, every project has its own solid. */
+export const marginOf = (path: string): MarginName => (path === '/projects' ? 'elements' : 'desk');
 
 export const CAPTIONS: Record<SceneName, { title: string; text: string }> = {
   monitor: {
