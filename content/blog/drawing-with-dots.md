@@ -5,7 +5,7 @@ description: How the drawings on this site work, and why there is no 3D library 
 figure: cave
 ---
 
-Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next.
+Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only Kaliya, the serpent at the end of the front page, needs more. He is as wide as your window, so he brings up to 48,000 dots of his own.
 
 There is no 3D library involved. It's plain WebGL2 and some shader code, because a portfolio shouldn't make your phone warm.
 

@@ -4,7 +4,7 @@
 
 import { clamp, mix, unit } from './maths';
 import { LONG, type Curve, type Rig, type Strip } from './rig';
-import { FULL_SIZE, type Stipple, type Vec3 } from './stipple';
+import type { Stipple, Vec3 } from './stipple';
 
 /** Half the width of a limb and half its depth, at any point along it. */
 export type Shape = (u: number) => readonly [width: number, depth: number];
@@ -45,6 +45,8 @@ export interface Look {
   accent?: number;
   /** Between the dots of a line, in a full-size drawing. */
   gap?: number;
+  /** Spaces the dots of a line as if the limb were straight. Then the same line looks the same anywhere on it. */
+  straight?: boolean;
 }
 
 /** Dots this far apart touch. */
@@ -64,7 +66,7 @@ function scatter(
   const steps = 80, step = (to - from) / steps;
   const area = new Float64Array(steps + 1);
   for (let i = 0; i < steps; i++) area[i + 1] = area[i] + size(from + step * (i + 0.5)) * step;
-  const dots = s.share((area[steps] * density) / FULL_SIZE);
+  const dots = Math.min(s.left, Math.round(area[steps] * density * s.scale));
   for (let k = 0; k < dots; k++) {
     const [a, b] = s.even(k), goal = a * area[steps];
     let i = 1;
@@ -123,12 +125,13 @@ export class Limb {
   /**
    * Scales: rows of `n` dots, each row half a dot further round than the last. They are
    * spaced evenly round the limb, so they crowd towards its edges, which makes it look round.
+   * There are as many rows as fit, unless you say how many.
    */
-  scales(from: number, to: number, n: number, look: Look = {}): void {
-    const each = Math.max(3, Math.round(n * Math.sqrt(this.s.count / FULL_SIZE)));
-    for (let u = from, row = 0; u < to; row++) {
+  scales(from: number, to: number, n: number, look: Look = {}, rows?: number): void {
+    const each = Math.max(3, Math.round(n * Math.sqrt(this.s.scale)));
+    for (let u = from, row = 0; rows ? row < rows : u < to; row++) {
       for (let i = 0; i < each; i++) this.dot(u, Math.cos((Math.PI * (i + (row % 2 ? 0.75 : 0.25))) / each), look);
-      u += (2.7 * this.shape(u)[0]) / each / this.rig.speed(this.curve, u);
+      u += rows ? (to - from) / rows : (2.7 * this.shape(u)[0]) / each / this.rig.speed(this.curve, u);
     }
   }
 
@@ -155,11 +158,15 @@ export class Limb {
   }
 
   private line(path: (t: number) => Vec3, looks: Look | ((t: number) => Look), normal?: (t: number) => Vec3): void {
-    const { rig, curve } = this, at = typeof looks === 'function' ? looks : () => looks;
+    const { rig, curve } = this, at = typeof looks === 'function' ? looks : () => looks, bone = rig.speed(curve, 1);
+    const straight = (t: number): Vec3 => {
+      const [x, u, z] = path(t);
+      return [x, u * bone, z];
+    };
     this.s.line(this.part, at(0).gap ?? TOUCHING, t => rig.find(curve, ...path(t)), t => {
       const [x, u, z] = path(t), look = at(t);
       return { tone: look.tone ?? 1, hide: look.hide, a: look.accent, n: normal?.(t), store: [x, u / LONG, z], order: curve.id };
-    });
+    }, at(0).straight ? straight : undefined);
   }
 }
 

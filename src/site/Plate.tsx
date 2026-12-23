@@ -51,7 +51,15 @@ interface Running {
   plate: typeof import('../plate');
 }
 
-export default function Plate({ posts }: { posts: Record<string, readonly Scene[]> }) {
+interface Props {
+  posts: Record<string, readonly Scene[]>;
+  /** What the page says. */
+  children: React.ReactNode;
+  /** What every page ends with. Only a drawing that closes the page comes after it. */
+  footer: React.ReactNode;
+}
+
+export default function Plate({ posts, children, footer }: Props) {
   const path = usePathname();
   const scenes = SCENES[path] ?? posts[path] ?? LOST;
 
@@ -79,7 +87,7 @@ export default function Plate({ posts }: { posts: Record<string, readonly Scene[
       const engine = plate.createEngine(canvas, {
         beside: box => getComputedStyle(box).getPropertyValue('--beside') === '1',
         column,
-        text: () => [...[...column.querySelectorAll('.intro > *')].map(wordsIn), ...root.querySelectorAll('figcaption > *, .body, footer > *')],
+        text: () => [...[...column.querySelectorAll('.intro > *')].map(wordsIn), ...root.querySelectorAll('figcaption > *, .body, footer > :not(.plate)')],
         dots: matchMedia(PHONE).matches ? 12000 : 16000,
         maxPixelRatio: 2,
         still: still.matches,
@@ -148,7 +156,8 @@ export default function Plate({ posts }: { posts: Record<string, readonly Scene[
     // Only a canvas behind the whole page has margins to go to.
     const pageWide = () => getComputedStyle(canvas).position === 'fixed';
     const settle = () => {
-      if (!seen.length) return;
+      // Once the page has changed, its boxes may be gone. The canvas has to stay on the new page then.
+      if (!seen.length || !boxes[active].isConnected) return;
       const most = Math.max(...seen), wide = pageWide();
       const next = most > seen[active] ? seen.indexOf(most) : active, away = wide && most < ENOUGH;
       // Any other canvas is as large as its drawing, so it goes along.
@@ -218,9 +227,9 @@ export default function Plate({ posts }: { posts: Record<string, readonly Scene[
     if (path !== first.current) document.documentElement.dataset.moved = '';
   }, [path]);
 
-  return scenes.map(({ figure, boxed, passing, last }, i) => (
+  const drawings = scenes.map(({ figure, boxed, passing, last }, i) => (
     // Not keyed by drawing: the first box stays when the page changes, and the canvas in it does too.
-    <figure key={i} className="plate" data-boxed={boxed} data-passing={passing} data-last={last}>
+    <figure key={i} className={last ? 'plate section' : 'plate'} data-boxed={boxed} data-passing={passing} data-last={last}>
       <div className="stage" ref={box => { stages.current[i] = box; }}>
         {figure === 'monitor' && (
           <button type="button" className="deeper" aria-label="Go a layer deeper" onClick={() => running?.engine.tap()} />
@@ -236,4 +245,17 @@ export default function Plate({ posts }: { posts: Record<string, readonly Scene[
       </figcaption>
     </figure>
   ));
+
+  return (
+    <>
+      <main id="content" tabIndex={-1} className="column outline-none!">
+        {children}
+        {drawings.filter((_, i) => !scenes[i].last)}
+      </main>
+      <footer className="column">
+        {footer}
+        {drawings.filter((_, i) => scenes[i].last)}
+      </footer>
+    </>
+  );
 }

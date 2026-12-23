@@ -28,8 +28,8 @@ const loose = [
 let wind = breeze();
 
 /** The next `dt` seconds of the dance and the wind. They end at this beat (see `pose`). */
-export function move(dt: number, beat: number, time: number, calm: number): void {
-  pose(beat, time, calm);
+export function move(dt: number, beat: number, time: number, calm: number, beside = false): void {
+  pose(beat, time, calm, beside);
   wind.blow(loose, dt);
 }
 

@@ -9,6 +9,16 @@ const f = (x: number) => x.toFixed(4);
 /** How many blocks of text the dots can keep clear of at once. */
 export const MAX_TEXT = 10;
 
+/** How many parts a wide drawing can have. */
+export const MAX_PARTS = 80;
+
+/** Where a part of a wide drawing belongs (see `aside` in figure.ts). */
+const ASIDE = /* glsl */ `
+uniform bool u_wide;
+uniform float u_aside[${MAX_PARTS}];
+vec2 aside() { return vec2(u_wide ? u_aside[int(a_info.w)] : 0., 0.); }
+`;
+
 const MOVE_HEAD = /* glsl */ `#version 300 es
 precision highp float;
 
@@ -20,13 +30,14 @@ layout(location=4) in uvec4 a_info; // part, tone, hide, order
 layout(location=5) in vec4 a_rand;  // four constant random numbers
 
 uniform float u_time, u_dt, u_since, u_dark, u_snap;
+uniform float u_grow; // seconds since the sides of a wide drawing began to appear
 uniform vec4 u_live, u_lived; // the figure's own numbers, this frame and last
 uniform vec4 u_pointer; // xy in view units, z radius, w strength
 uniform vec4 u_data[20];     // more of those, up to 80
 uniform mat3 u_cam;
 uniform vec3 u_at;
 uniform float u_dist;
-
+${ASIDE}
 out vec4 v_pos;
 out vec4 v_vel;
 
@@ -67,7 +78,7 @@ void main() {
   past = false;
   Mark now = place(u_time);
   vec3 off = a_pos.xyz - was.p, vel = a_vel.xyz;
-  float ink = strength(now);
+  float grown = smoothstep(0., .5, u_grow - .3 - .26 * abs(now.p.x + aside().x)), ink = strength(now) * grown;
 
   // Reduced motion, or a dot that starts its loop again: go straight there.
   if (u_snap > .5 || distance(now.p, was.p) > .3) {
@@ -85,14 +96,18 @@ void main() {
 
   // The pointer parts the dots like a finger in sand.
   vec3 view = u_cam * (a_pos.xyz - u_at);
-  vec2 away = view.xy * u_dist / (u_dist - view.z) - u_pointer.xy;
+  vec2 away = view.xy * u_dist / (u_dist - view.z) + aside() - u_pointer.xy;
   float near = exp(-dot(away, away) / (u_pointer.z * u_pointer.z));
   force += transpose(u_cam) * vec3(away / (length(away) + 1e-3) * near * u_pointer.w * loose, 0.);
 
   vel += force * u_dt;
   off += vel * u_dt;
   float follow = (1. - exp(-u_dt * 9.)) * grip;
-  v_pos = vec4(now.p + off, mix(a_pos.w, ink, follow));
+  // Strength follows slowly, but not after a jump. A dot that dives under water and starts again elsewhere would
+  // stay invisible there for a moment, and the other way round.
+  float shown = a_pos.w;
+  if (distance(now.p, was.p) > .1) shown += (ink - strength(was) * grown) * grip;
+  v_pos = vec4(now.p + off, mix(shown, ink, follow));
   v_vel = vec4(vel, mix(a_vel.w, now.accent, follow));
 }
 `;
@@ -120,7 +135,7 @@ uniform vec4 u_canvas; // xy middle of the drawing in clip space, zw size of the
 uniform vec4 u_text[${MAX_TEXT}]; // blocks of text: xy middle, zw half the size, in CSS pixels
 uniform float u_room; // how far from those the dots begin to shrink
 uniform bool u_hide;  // first pass: lay down invisible discs that hide what is behind a surface
-
+${ASIDE}
 flat out float v_radius;
 flat out float v_accent;
 
@@ -131,12 +146,12 @@ void main() {
   float radius = u_hide
     ? hide * .5 * u_frame.z * zoom * step(.04, a_pos.w + .04)
     : u_frame.w * a_pos.w * sqrt(zoom);
-  vec2 at = v.xy * u_frame.xy * u_dist / w + u_canvas.xy;
+  vec2 at = (v.xy * u_dist / w + aside()) * u_frame.xy + u_canvas.xy;
   if (!u_hide) {
-    // Dots shrink away towards the edge of the canvas, so no picture looks cropped...
+    // Dots shrink away towards the edge of the canvas, so no picture looks cropped. A wide one is meant to run off it.
     vec2 edge = smoothstep(vec2(0.), vec2(28.), (1. - abs(at)) * .5 * u_canvas.zw);
-    radius *= edge.x * edge.y;
-    // ...and around text, the way an engraver leaves room for the title.
+    radius *= (u_wide ? 1. : edge.x) * edge.y;
+    // They do so around text too, the way an engraver leaves room for the title.
     vec2 px = (vec2(at.x, -at.y) * .5 + .5) * u_canvas.zw;
     for (int i = 0; i < ${MAX_TEXT}; i++) {
       radius *= smoothstep(u_room / 8., u_room, length(max(abs(px - u_text[i].xy) - u_text[i].zw, 0.)));

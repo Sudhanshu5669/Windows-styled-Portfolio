@@ -170,7 +170,7 @@ export const profile = {
     {
       name: 'This website',
       description:
-        'Every drawing here is the same 16,000 dots rearranging themselves, moved entirely on the graphics card with plain WebGL2 and no 3D library.',
+        'Almost every drawing here is the same 16,000 dots rearranging themselves, moved entirely on the graphics card with plain WebGL2 and no 3D library.',
       stack: ['Next.js', 'React', 'TypeScript', 'WebGL2'],
       url: 'https://github.com/Sudhanshu5669/Windows-styled-Portfolio',
       icon: '🌊',

@@ -31,6 +31,8 @@ export interface Camera {
   fit: readonly [number, number];
   /** Moves the picture right and down in its box, in the drawing's units. */
   shift?: readonly [number, number];
+  /** How much the view leans with the pointer. 1 unless it says otherwise. The wider a drawing is, the sooner it looks tilted. */
+  lean?: number;
 }
 
 export interface Figure {
@@ -65,6 +67,21 @@ export interface Figure {
   tap?(): void;
   /** Something in the drawing that a real DOM element should sit on top of. */
   anchor?(time: number): Anchor;
+  /** What a drawing that is as wide as the page has to its left and right. */
+  sides?: Sides;
+  /**
+   * How far to the side each part of a wide drawing is, by the `order` of its dots. They are laid out as if they were in
+   * the middle, and every part is seen from straight ahead. From one spot, the ones at the ends would look stretched.
+   */
+  aside?: Float32Array;
+}
+
+/** They have dots of their own, on top of the ones all drawings share. Only those that fit on the canvas get drawn. */
+export interface Sides {
+  /** Dots in all of it, in a full-size drawing. */
+  dots: number;
+  /** Lays them out, as `Figure.build` does. */
+  build(s: Stipple): void;
 }
 
 export interface Anchor {

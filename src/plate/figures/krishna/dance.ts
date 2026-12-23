@@ -26,35 +26,90 @@ export const sashes = [rig.strip(13), rig.strip(13)];
 
 // Kaliya.
 export const tail = rig.curve(9);
-export const coils = [rig.curve(5), rig.curve(5), rig.curve(5)];
 /** Where his heads are, which way they look (-1 is left) and how large they are. */
 export const HOODS = [
   // The two that Krishna stands on.
   { x: -0.125, y: -0.33, z: 0.03, face: -1, size: 0.9 },
   { x: 0.125, y: -0.33, z: 0.03, face: 1, size: 0.9 },
-  // Tall ones behind him. The first two leave room for the ends of Krishna's sash, whichever way the wind blows.
+  // The ones around them. They leave room for the ends of Krishna's sash, whichever way the wind blows.
   { x: -0.46, y: -0.035, z: -0.32, face: 1, size: 1.02 },
   { x: 0.48, y: -0.065, z: -0.32, face: -1, size: 1.02 },
-  { x: -0.67, y: -0.12, z: -0.16, face: 1, size: 1 },
-  { x: 0.69, y: -0.16, z: -0.16, face: -1, size: 1 },
-  // Lower ones to the sides and in front.
-  { x: -0.8, y: -0.34, z: 0, face: 1, size: 0.95 },
-  { x: 0.81, y: -0.38, z: 0, face: -1, size: 0.95 },
   { x: -0.4, y: -0.31, z: 0.14, face: 1, size: 0.95 },
   { x: 0.42, y: -0.34, z: 0.14, face: -1, size: 0.95 },
   { x: 0.02, y: -0.5, z: 0.24, face: 1, size: 0.95 },
+  { x: -0.77, y: -0.13, z: -0.16, face: 1, size: 1.12 },
+  { x: 0.8, y: -0.17, z: -0.16, face: -1, size: 1.12 },
+  { x: -0.8, y: -0.41, z: 0.12, face: 1, size: 1.05 },
+  { x: 0.82, y: -0.45, z: 0.12, face: -1, size: 1.05 },
+  // The large ones, on both sides of him.
+  { x: -0.98, y: 0.3, z: -0.46, face: 1, size: 1.5 },
+  { x: 1.02, y: 0.26, z: -0.46, face: -1, size: 1.5 },
+  { x: -1.43, y: 0.11, z: -0.36, face: 1, size: 1.45 },
+  { x: 1.46, y: 0.06, z: -0.36, face: -1, size: 1.45 },
+  { x: -1.19, y: -0.19, z: -0.06, face: 1, size: 1.2 },
+  { x: 1.21, y: -0.23, z: -0.06, face: -1, size: 1.2 },
+  { x: -1.84, y: -0.13, z: -0.24, face: 1, size: 1.35 },
+  { x: 1.87, y: -0.18, z: -0.24, face: -1, size: 1.35 },
+  { x: -1.6, y: -0.36, z: 0.04, face: 1, size: 1.12 },
+  { x: 1.63, y: -0.4, z: 0.04, face: -1, size: 1.12 },
+  { x: -2.2, y: -0.32, z: -0.1, face: 1, size: 1.2 },
+  { x: 2.22, y: -0.36, z: -0.1, face: -1, size: 1.2 },
 ];
+/** This many of them are close to Krishna. The others are part of the sides. */
+export const CLOSE = 11;
+/**
+ * Those others are laid out as if they were in the middle, just like the loops, and this is where they go (see `aside` in
+ * figure.ts). Otherwise they would swing behind the loops when the view leans with the pointer.
+ */
+export const ASIDE = HOODS.map(({ x }, i) => (i < CLOSE ? 0 : x));
 export const hoods = HOODS.map(() => rig.curve(6));
 
 /** How high the river is. */
 export const RIVER = -0.88;
 
-/** Where his body comes out of the water: five joints for each loop. */
+/**
+ * Where his body comes out of the water, from the middle to the edges of the page. `x` is how far to the side that is,
+ * `wide` half of its width at the water, `high` how far he rises there, and `thick` half of how thick he is. The larger
+ * `deep` is, the more gently he comes up. `z` is how near it is, and `lean` how much nearer its left end is.
+ *
+ * The far ones go down right behind the near ones, so it is one long body. It leaves the page on the left and comes back
+ * on the right, where it gets thinner until Krishna has the end of it in his hand.
+ */
 export const LOOPS = [
-  [[-0.64, -1.14, 0.42], [-0.52, -0.83, 0.44], [0.04, -0.69, 0.44], [0.5, -0.79, 0.38], [0.63, -1.1, 0.34]],
-  [[-1.06, -1.08, 0.14], [-1, -0.8, 0.14], [-0.81, -0.68, 0.16], [-0.61, -0.8, 0.18], [-0.55, -1.08, 0.18]],
-  [[0.53, -1.08, 0.2], [0.59, -0.82, 0.2], [0.79, -0.7, 0.18], [0.98, -0.82, 0.14], [1.04, -1.08, 0.12]],
+  { x: 0, wide: 1.5, high: 0.13, deep: 0.8, thick: 0.15, z: 0.5, lean: 0 },
+  { x: -2.52, wide: 0.6, high: 0.78, deep: 0.1, thick: 0.19, z: -0.48, lean: 0.06 },
+  { x: 2.56, wide: 0.57, high: 0.73, deep: 0.1, thick: 0.145, z: -0.48, lean: 0.06 },
+  { x: -3.78, wide: 0.7, high: 0.45, deep: 0.12, thick: 0.2, z: 0.26, lean: 0.08 },
+  { x: 3.78, wide: 0.68, high: 0.42, deep: 0.12, thick: 0.165, z: 0.26, lean: 0.08 },
+  { x: -5.04, wide: 0.6, high: 0.68, deep: 0.1, thick: 0.2, z: -0.38, lean: 0.06 },
+  { x: 5.08, wide: 0.64, high: 0.62, deep: 0.1, thick: 0.18, z: -0.38, lean: 0.06 },
+  { x: -6.34, wide: 0.74, high: 0.42, deep: 0.12, thick: 0.195, z: 0.26, lean: 0.08 },
+  { x: 6.38, wide: 0.7, high: 0.46, deep: 0.12, thick: 0.19, z: 0.26, lean: 0.08 },
 ];
+const BENDS = 7;
+export const loops = LOOPS.map(() => rig.curve(BENDS));
+/** The joints of every loop, all equally far apart. It goes on under water, so nobody sees where it ends. */
+const BENT = LOOPS.map(({ wide, high, deep, thick, z, lean }) => {
+  // Part of an ellipse with its middle that deep under water. The limb cuts its corners a little, so it has to be larger.
+  const tall = high + deep, half = wide / Math.sqrt(1 - (deep / tall) ** 2), under = Math.asin(Math.max(-1, (deep - thick - 0.12) / tall));
+  const steps = 200, path = Array.from({ length: steps + 1 }, (_, i) => {
+    const a = mix(under, Math.PI - under, i / steps);
+    return [-1.05 * half * Math.cos(a), RIVER - deep + 1.05 * tall * Math.sin(a), z + lean * Math.cos(a)] as const;
+  });
+  const walked = [0];
+  for (let i = 1; i <= steps; i++) walked.push(walked[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+  const joints = Array.from({ length: BENDS }, (_, k) => path[walked.findIndex(w => w >= (walked[steps] * k) / (BENDS - 1) - 1e-9)]);
+  return { joints, diamonds: Math.round(walked[steps] / 0.21) };
+});
+/**
+ * Next to a title there is only room for the middle of the first one, so there it goes down much sooner. How far to the
+ * right its joints are then, and how far above the river.
+ */
+const SHORT = [[-1.2, -1.6], [-1.15, -0.9], [-0.84, -0.04], [0, 0.2], [0.84, -0.04], [1.15, -0.9], [1.2, -1.6]];
+/** How many diamonds there are on the back of each. */
+export const DIAMONDS = BENT.map(({ diamonds }) => diamonds);
+/** And how much of the limb one takes up, in joints. */
+export const PITCH = DIAMONDS.map(diamonds => (BENDS - 1) / diamonds);
 
 /** How large Krishna is, and his head, which is a child's: he was still a boy. */
 export const BODY = 1.1;
@@ -100,9 +155,9 @@ export function step(beat: number): Readonly<typeof legwork> {
 
 /**
  * Puts every joint in its place. `calm` goes from 0, when Kaliya is furious, to 1, when
- * he has given in.
+ * he has given in. `beside` is for when there is a title next to them.
  */
-export function pose(beat: number, time: number, calm: number): void {
+export function pose(beat: number, time: number, calm: number, beside = false): void {
   const late = step(beat - 0.18).weight, later = step(beat - 0.36).weight;
   const { foot, weight, up, dip } = step(beat);
   const sway = Math.sin(beat * Math.PI);
@@ -121,19 +176,21 @@ export function pose(beat: number, time: number, calm: number): void {
       atY += nod - 0.012 * dip - bow;
     }
     const tall = atY - RIVER;
-    rig.put(first, x * 0.2, RIVER - 0.12, z * 0.5);
-    rig.put(first + 1, x * 0.62, RIVER + 0.02 + 0.2 * tall, z * 0.8);
-    rig.put(first + 2, atX * 1.09, RIVER + 0.02 + 0.66 * tall, z - 0.01);
-    rig.put(first + 3, atX * 1.02, atY - 0.005, z - 0.01);
-    rig.put(first + 4, atX + face * 0.03, atY + 0.055 * size, z + 0.01);
-    rig.put(first + 5, atX + face * 0.165 * size, atY - 0.02 + nod - bow, z + 0.05);
+    // The further out, the further apart his necks come out of the water. Otherwise they would lie flat on it.
+    const root = mix(0.2, 0.86, smooth(0.6, 2.2, Math.abs(x))), aside = ASIDE[i];
+    rig.put(first, x * root - aside, RIVER - 0.12, z * 0.5);
+    rig.put(first + 1, x * mix(root, 1, 0.525) - aside, RIVER + 0.02 + 0.2 * tall, z * 0.8);
+    rig.put(first + 2, atX * 1.09 - aside, RIVER + 0.02 + 0.66 * tall, z - 0.01);
+    rig.put(first + 3, atX * 1.02 - aside, atY - 0.005, z - 0.01);
+    rig.put(first + 4, atX + face * 0.03 - aside, atY + 0.055 * size, z + 0.01);
+    rig.put(first + 5, atX + face * 0.165 * size - aside, atY - 0.02 + nod - bow, z + 0.05);
   }
-  for (let i = 0; i < LOOPS.length; i++) {
-    for (let k = 0; k < 5; k++) {
-      const [x, y, z] = LOOPS[i][k];
-      rig.put(coils[i].first + k, x, y + (k === 2 ? 0.012 * Math.sin(time * 0.7 + i * 2) : 0), z);
-    }
+  // He heaves as if a wave went through him.
+  for (let i = 0; i < BENT.length; i++) {
+    const heave = 1 + (0.055 - 0.03 * calm) * Math.sin(time * 0.8 + LOOPS[i].x * 1.1);
+    BENT[i].joints.forEach(([x, y, z], k) => rig.put(loops[i].first + k, x, RIVER + (y - RIVER) * heave, z));
   }
+  if (beside) SHORT.forEach(([x, up], k) => rig.put(loops[0].first + k, x, RIVER + up, LOOPS[0].z));
 
   // Hips, chest and head. Each leans back over the one below it.
   hips.move(0.055 * weight, 0.152 + 0.012 * up - 0.03 * dip, 0, 0.11 * weight, 0.18 * weight);

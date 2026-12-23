@@ -1,6 +1,6 @@
 # Portfolio
 
-My portfolio: four pages, two typefaces, and a drawing on every page made of 16,000 dots. Somewhere in the blog there is also a complete Windows 95 desktop.
+My portfolio: four pages, two typefaces, and a drawing on every page made of 16,000 dots. The one that closes the front page is as wide as the window, and gets a few more. Somewhere in the blog there is also a complete Windows 95 desktop.
 
 Built with Next.js, React, Tailwind CSS and plain WebGL2.
 
@@ -49,7 +49,7 @@ They live in `src/plate`. Each one is a file in `figures/`, or a folder if it's 
 - `build` lays out the dots: where each one belongs, and which way its surface faces.
 - `glsl` says where a dot should be at any moment.
 
-Living things also have a skeleton (`rig.ts`). Every frame the figure says where the joints are, and the graphics card hangs the dots on them. `limb.ts` has the ways to draw on a limb: fill it in, outline it, cover it in scales, or put a line on it. How Krishna dances is in `figures/krishna/dance.ts`, worked out from the beat alone, so the tests can look at any moment of it. What is loose on him is different: `wind.ts` simulates how cloth, hair and feathers move in the wind, and `figures/krishna/wind.ts` says how hard it blows and how heavy everything is.
+Living things also have a skeleton (`rig.ts`). Every frame the figure says where the joints are, and the graphics card hangs the dots on them. `limb.ts` has the ways to draw on a limb: fill it in, outline it, cover it in scales, or put a line on it. How Krishna dances is in `figures/krishna/dance.ts`, worked out from the beat alone, so the tests can look at any moment of it. The same file says where Kaliya's heads and the loops of his body are. What is loose on him is different: `wind.ts` simulates how cloth, hair and feathers move in the wind, and `figures/krishna/wind.ts` says how hard it blows and how heavy everything is.
 
 The wind on Krishna blows to the left. To turn it round, put `NEXT_PUBLIC_WIND_DIRECTION=right` in `.env`. His clothes, his hair and his feather will all fly that way.
 
@@ -60,7 +60,7 @@ The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the s
 | Page | Drawing | Try |
 | --- | --- | --- |
 | About | A monitor, and what's under its screen | Pressing it |
-| About, at the end | Krishna dancing on Kaliya | Pressing and holding |
+| About, at the very end | Krishna dancing on Kaliya, who is as wide as the page | Pressing and holding |
 | Experience | Sisyphus | Pressing and holding |
 | Projects | Plato's cave | Pointing at a project |
 | Blogs | Heraclitus' river | Clicking what floats past |
@@ -68,9 +68,11 @@ The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the s
 | Margins, while the drawing is out of sight | The five solids | Pointing at a project |
 | One of the blog posts | The Ship of Theseus | Switching the theme and watching the sail |
 
-`src/site/scenes.ts` decides which page gets which drawings, and holds the captions. A drawing stands next to the title, unless it's marked `last`: then it closes the page. One that's marked `boxed` has hard edges, so it gets a box of its own inside the column, which it shares with the title by the golden ratio. There is only one canvas, so a page can have several drawings but shows one at a time: the one that's in sight.
+`src/site/scenes.ts` decides which page gets which drawings, and holds the captions. A drawing stands next to the title, unless it's marked `last`: then it closes the page, below the footer and with its caption above it. One that's marked `boxed` has hard edges, so it gets a box of its own inside the column, which it shares with the title by the golden ratio. There is only one canvas, so a page can have several drawings but shows one at a time: the one that's in sight.
 
 A figure's `camera` is for a box of its own, which is what phones and tablets have. `beside` is what changes on a wide screen, where the drawing shares its box with the title. There the canvas lies behind the whole page, so that the dots can go to the margins. They always keep clear of text.
+
+A drawing can also be as wide as the window. All drawings share the same 16,000 dots (12,000 on a phone), and Kaliya needs more than that, so his drawing has `sides`: up to 48,000 dots of its own, sorted from the middle outwards. Only as many as the window has room for are drawn. Each part is laid out as if it were in the middle, and `aside` says how far it's then moved to the left or right. Otherwise the camera would stretch whatever is near the edges, like a wide-angle lens. Next to a title there is no room for the sides, so there they are left out.
 
 The drawing never holds up the text. It loads after the page has settled, and stops when it's out of sight or the tab is hidden. With reduced motion it is one still picture (the monitor still goes on when you press it), and without WebGL2 the page simply does without it.
 

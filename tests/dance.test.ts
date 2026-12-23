@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { arms, flute, HOODS, hoods, legs, pose, rig, step, tail } from '../src/plate/figures/krishna/dance';
+import { krishna } from '../src/plate/figures/krishna';
+import { arms, ASIDE, CLOSE, DIAMONDS, flute, HOODS, hoods, legs, LOOPS, loops, PITCH, pose, rig, RIVER, step, tail } from '../src/plate/figures/krishna/dance';
+import { ENDS } from '../src/plate/figures/krishna/serpent';
 import type { Curve } from '../src/plate/rig';
 
 // The dance never ends, so nobody can watch all of it. This looks at three rounds of it, sixty
@@ -73,4 +75,45 @@ describe('while Krishna dances', () => {
     expect(feet).toEqual(feet.map((_, i) => (i % 2 ? -1 : 1)));
     expect([step(0.5).foot, step(8.5).foot, step(16.5).foot]).toEqual([1, -1, 1]);
   });
+});
+
+// The view leans with the pointer, and that brings one side of the drawing nearer.
+test("Kaliya's outer heads stay in front of the loops behind them, wherever the pointer is", () => {
+  const most = 1.4 * 0.09 * krishna.camera.lean!; // aim() in engine.ts goes no further
+  /** Where the middle of a limb is seen: to the right, upwards and towards us. */
+  const seen = (limb: Curve, aside: number, yaw: number) => Array.from({ length: (limb.last - limb.first) * 10 + 1 }, (_, i) => {
+    const [x, y, z] = rig.find(limb, 0, i / 10, 0);
+    return [aside + x * Math.cos(yaw) + z * Math.sin(yaw), y, z * Math.cos(yaw) - x * Math.sin(yaw)];
+  }).filter(([, y]) => y > RIVER);
+
+  let met = 0;
+  for (let time = 0; time < 12; time++) {
+    pose(time, time, 0);
+    for (const yaw of [-most, 0, most]) {
+      const behind = LOOPS.flatMap(({ x, z, thick }, i) => (z < 0 ? seen(loops[i], x, yaw).map(at => ({ at, thick })) : []));
+      for (let i = CLOSE; i < HOODS.length; i++) {
+        for (const [x, y, z] of seen(hoods[i], ASIDE[i], yaw)) {
+          for (const { at, thick } of behind) {
+            const off = Math.hypot(at[0] - x, at[1] - y);
+            if (off > thick) continue;
+            met++;
+            // The loop is round, so its middle is the nearest part of it.
+            if (z - at[2] - Math.sqrt(thick ** 2 - off ** 2) < 0.04) throw new Error(`head ${i} touches a loop at ${x.toFixed(2)}, ${y.toFixed(2)}`);
+          }
+        }
+      }
+    }
+  }
+  expect(met).toBeGreaterThan(0);
+  pose(0, 0, 0);
+});
+
+// There, only the middle of the loop in front is drawn. It has to be under water at both ends, or he would look sawn off.
+test('next to a title, Kaliya is still all in one piece', () => {
+  pose(0.5, 3, 0, true);
+  for (const diamond of [ENDS, DIAMONDS[0] - ENDS]) {
+    expect(rig.find(loops[0], 0, diamond * PITCH[0], 0)[1] + LOOPS[0].thick).toBeLessThan(RIVER);
+  }
+  expect(rig.find(loops[0], 0, (DIAMONDS[0] / 2) * PITCH[0], 0)[1]).toBeGreaterThan(RIVER);
+  pose(0, 0, 0);
 });

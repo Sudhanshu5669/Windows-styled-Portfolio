@@ -46,6 +46,8 @@ const FLAT: Vec3 = [0, 0, 0];
 
 /** One number for a place in the picture, to sort by: from left to right in strips, and upwards in each. */
 const place = (x: number, y: number) => Math.floor((x + 1.4) * 9) * 10 + y / RANGE;
+/** Another one, for the sides of a wide drawing: how far it is from the middle. */
+export const outwards = (x: number) => Math.abs(x);
 
 /** Seeded random numbers: every visitor gets the same drawing, and tests repeat. */
 export function seeded(seed: number): () => number {
@@ -61,12 +63,15 @@ export function seeded(seed: number): () => number {
 export class Stipple {
   readonly count: number;
   readonly rand: () => number;
+  /** How far to the side the part is that you are drawing now (see `aside` in figure.ts). */
+  aside = 0;
   private readonly view: DataView;
   /** Where each dot turns up in the picture, as one number to sort by. */
   private readonly keys: Float32Array;
   private used = 0;
 
-  constructor(count: number, seed: number) {
+  /** `scale` is how many dots there are for each one in a full-size drawing. Part of a drawing has to be told. */
+  constructor(count: number, seed: number, readonly scale = count / FULL_SIZE, private readonly key = place) {
     this.count = count;
     this.rand = seeded(seed);
     this.view = new DataView(new ArrayBuffer(count * STRIDE));
@@ -88,7 +93,7 @@ export class Stipple {
 
   dot(part: number, p: Vec3, o: DotOptions = {}): void {
     if (this.used >= this.count) return;
-    this.keys[this.used] = place(p[0], p[1]);
+    this.keys[this.used] = this.key(p[0] + this.aside, p[1]);
     const at = this.used++ * STRIDE;
     const v = this.view;
     const n = o.n ?? FLAT, [x, y, z] = o.store ?? p;
@@ -119,23 +124,25 @@ export class Stipple {
    * A dotted line along `curve(0..1)`, evenly spaced whatever the curve does.
    * `gap` is the spacing in a full-size drawing; smaller drawings space it out.
    * `o` can depend on how far along the line the dot is; return null to skip.
+   * To space it like another line, pass that one as `like`.
    */
   line(
     part: number,
     gap: number,
     curve: (t: number) => Vec3,
     o: DotOptions | ((t: number) => DotOptions | null) = {},
+    like = curve,
   ): void {
     const steps = 64;
     const walked = [0];
-    let before = curve(0);
+    let before = like(0);
     for (let i = 1; i <= steps; i++) {
-      const p = curve(i / steps);
+      const p = like(i / steps);
       walked.push(walked[i - 1] + Math.hypot(p[0] - before[0], p[1] - before[1], p[2] - before[2]));
       before = p;
     }
     const length = walked[steps];
-    const count = Math.max(2, Math.round((length / gap) * (this.count / FULL_SIZE)));
+    const count = Math.max(2, Math.round((length / gap) * this.scale));
     let step = 1;
     for (let i = 0; i < count; i++) {
       const goal = ((i + 0.5) / count) * length;
@@ -183,6 +190,18 @@ export class Stipple {
       const src = order[i] * words;
       for (let w = 0; w < words; w++) to[i * words + w] = from[src + w];
     }
+    keys.sort();
     return to.buffer;
+  }
+
+  /** How many of the finished dots come before this place. */
+  before(key: number): number {
+    let from = 0, to = this.count;
+    while (from < to) {
+      const middle = (from + to) >> 1;
+      if (this.keys[middle] < key) from = middle + 1;
+      else to = middle;
+    }
+    return from;
   }
 }

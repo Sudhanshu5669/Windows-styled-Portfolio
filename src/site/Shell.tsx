@@ -42,28 +42,27 @@ export default function Shell({ children }: { children: React.ReactNode }) {
         </div>
       </header>
 
-      <main id="content" tabIndex={-1} className="column outline-none!">
-        {children}
-        <Plate posts={posts} />
-      </main>
-
-      <footer className="column">
-        <div className="section">
-          <h2>Say hello</h2>
-          <ul className="mt-5 flex flex-wrap gap-2">
-            {elsewhere.map(link => (
-              <li key={link.label}>
-                <a className="button button-small" href={link.href}><Icon name={link.icon} />{link.label}</a>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-8 flex flex-wrap items-center justify-between gap-x-6 text-small text-soft">
-            <span>© {new Date().getFullYear()} {profile.name}</span>
-            <a className="link flex h-11 items-center" href="/llms.txt">llms.txt</a>
-          </p>
-        </div>
-      </footer>
+      <Plate posts={posts} footer={<SayHello />}>{children}</Plate>
       <TabTitle name={profile.name} />
+    </div>
+  );
+}
+
+function SayHello() {
+  return (
+    <div className="section">
+      <h2>Say hello</h2>
+      <ul className="mt-5 flex flex-wrap gap-2">
+        {elsewhere.map(link => (
+          <li key={link.label}>
+            <a className="button button-small" href={link.href}><Icon name={link.icon} />{link.label}</a>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-8 flex flex-wrap items-center justify-between gap-x-6 text-small text-soft">
+        <span>© {new Date().getFullYear()} {profile.name}</span>
+        <a className="link flex h-11 items-center" href="/llms.txt">llms.txt</a>
+      </p>
     </div>
   );
 }

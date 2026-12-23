@@ -6,12 +6,13 @@
 //
 // Per frame: one transform-feedback pass that moves the dots, then two draw
 // calls (invisible discs that hide what is behind a surface, then the dots).
+// A drawing that is as wide as the page does the same for the dots of its sides.
 // It allocates next to nothing while it runs, and only runs while it can be seen.
 
 import type { Camera, Figure, Moment } from './figure';
 import { figureFor, type FigureName } from './figures';
 import { DRAW_FRAGMENT, DRAW_VERTEX, MAX_TEXT, moveShader, NO_FRAGMENT } from './shaders';
-import { STRIDE, Stipple } from './stipple';
+import { outwards, STRIDE, Stipple } from './stipple';
 
 const STATE_BYTES = 32; // position + strength, velocity + accent
 const CAMERA_DISTANCE = 4.2;
@@ -73,13 +74,31 @@ interface Program {
   ready(): boolean;
 }
 
+type Pair<T> = [T, T];
+
+/** Dots, and where they are. There is one buffer for this frame and one for the next, and they take turns. */
+interface Crowd {
+  state: Pair<WebGLBuffer>;
+  feedback: Pair<WebGLTransformFeedback>;
+  random: WebGLBuffer;
+}
+
+/** Dots that know where they belong in a drawing. */
+interface Group extends Crowd {
+  layout: Pair<WebGLVertexArrayObject>;
+  /** How many of them to draw. */
+  dots: number;
+}
+
 interface Loaded {
   name: FigureName;
   variant: number;
   figure: Figure;
   beside: Camera;
   move: Program;
-  layout: [WebGLVertexArrayObject, WebGLVertexArrayObject];
+  /** The dots that all drawings share, and the ones that only its sides have. */
+  groups: Group[];
+  sides?: Stipple;
 }
 
 interface Request {
@@ -105,9 +124,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   // --- GPU resources. Rebuilt from scratch if the browser drops the context. ---
 
   let parallel: KHR_parallel_shader_compile | null;
-  let state: [WebGLBuffer, WebGLBuffer];
-  let feedback: [WebGLTransformFeedback, WebGLTransformFeedback];
-  let random: WebGLBuffer;
+  let everyone: Crowd; // the dots that all drawings share
   let draw: Program;
   let programs = new Map<string, Program>();
   let loaded = new Map<string, Loaded>();
@@ -165,24 +182,13 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
     // Dots start as invisible dust scattered over the whole canvas.
     const dust = new Float32Array(dots * 8);
-    const seeds = new Uint8Array(dots * 4);
     for (let i = 0; i < dots; i++) {
       // Same left-to-right ordering as Stipple.finish, so they do not have to cross.
       dust[i * 8] = -1.5 + (3 * i) / dots + (Math.random() - 0.5) * 0.5;
       dust[i * 8 + 1] = (Math.random() - 0.5) * 2.4;
       dust[i * 8 + 2] = (Math.random() - 0.5) * 0.8;
-      for (let k = 0; k < 4; k++) seeds[i * 4 + k] = Math.random() * 256;
     }
-    state = [buffer(dust, g.DYNAMIC_COPY), buffer(dust, g.DYNAMIC_COPY)];
-    random = buffer(seeds, g.STATIC_DRAW);
-    g.bindBuffer(g.ARRAY_BUFFER, null);
-    feedback = [0, 1].map(i => {
-      const tf = g.createTransformFeedback();
-      g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, tf);
-      g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER, 0, state[i]);
-      return tf;
-    }) as typeof feedback;
-    g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null);
+    everyone = gather(dust);
     // For the joints of a rig. Uniform blocks look for their numbers in place 0 unless told otherwise.
     g.bindBufferBase(g.UNIFORM_BUFFER, 0, g.createBuffer());
 
@@ -193,26 +199,29 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.clearColor(0, 0, 0, 0);
   }
 
-  function load(name: FigureName, variant: number): Loaded {
-    const key = `${name}:${variant}`;
-    const known = loaded.get(key);
-    if (known) return known;
+  /** Makes dots out of dust: eight numbers for each, as in the shaders (a_pos and a_vel). */
+  function gather(dust: Float32Array): Crowd {
+    const g = gl!, seeds = Uint8Array.from({ length: dust.length / 2 }, () => Math.random() * 256);
+    const state: Crowd['state'] = [buffer(dust, g.DYNAMIC_COPY), buffer(dust, g.DYNAMIC_COPY)];
+    const random = buffer(seeds, g.STATIC_DRAW);
+    g.bindBuffer(g.ARRAY_BUFFER, null);
+    const feedback = state.map(to => {
+      const tf = g.createTransformFeedback();
+      g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, tf);
+      g.bindBufferBase(g.TRANSFORM_FEEDBACK_BUFFER, 0, to);
+      return tf;
+    }) as Crowd['feedback'];
+    g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null);
+    return { state, feedback, random };
+  }
 
-    const g = gl!;
-    const figure = figureFor(name, variant);
-    let move = programs.get(figure.glsl);
-    if (!move) {
-      move = compile(moveShader(figure.glsl), NO_FRAGMENT, ['v_pos', 'v_vel']);
-      programs.set(figure.glsl, move);
-    }
-    const stipple = new Stipple(dots, 7);
-    figure.build(stipple);
-    const marks = buffer(stipple.finish(), g.STATIC_DRAW);
-
-    const layout = [0, 1].map(i => {
+  /** Tells dots where they belong. */
+  function seat(crowd: Crowd, stipple: Stipple): Group {
+    const g = gl!, marks = buffer(stipple.finish(), g.STATIC_DRAW);
+    const layout = crowd.state.map(state => {
       const vao = g.createVertexArray();
       g.bindVertexArray(vao);
-      g.bindBuffer(g.ARRAY_BUFFER, state[i]);
+      g.bindBuffer(g.ARRAY_BUFFER, state);
       g.enableVertexAttribArray(0);
       g.vertexAttribPointer(0, 4, g.FLOAT, false, STATE_BYTES, 0);
       g.enableVertexAttribArray(1);
@@ -224,14 +233,37 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       g.vertexAttribPointer(3, 4, g.BYTE, true, STRIDE, 8);
       g.enableVertexAttribArray(4);
       g.vertexAttribIPointer(4, 4, g.UNSIGNED_BYTE, STRIDE, 12);
-      g.bindBuffer(g.ARRAY_BUFFER, random);
+      g.bindBuffer(g.ARRAY_BUFFER, crowd.random);
       g.enableVertexAttribArray(5);
       g.vertexAttribPointer(5, 4, g.UNSIGNED_BYTE, true, 0, 0);
       return vao;
-    }) as Loaded['layout'];
+    }) as Group['layout'];
     g.bindVertexArray(null);
+    return { ...crowd, layout, dots: stipple.count };
+  }
 
-    const entry = { name, variant, figure, beside: { ...figure.camera, ...figure.beside }, move, layout };
+  function load(name: FigureName, variant: number): Loaded {
+    const key = `${name}:${variant}`;
+    const known = loaded.get(key);
+    if (known) return known;
+
+    const figure = figureFor(name, variant);
+    let move = programs.get(figure.glsl);
+    if (!move) {
+      move = compile(moveShader(figure.glsl), NO_FRAGMENT, ['v_pos', 'v_vel']);
+      programs.set(figure.glsl, move);
+    }
+    const stipple = new Stipple(dots, 7);
+    figure.build(stipple);
+    const groups = [seat(everyone, stipple)];
+    let sides: Stipple | undefined;
+    if (figure.sides) {
+      sides = new Stipple(Math.round(figure.sides.dots * stipple.scale), 7, stipple.scale, outwards);
+      figure.sides.build(sides);
+      groups.push(seat(gather(new Float32Array(sides.count * 8)), sides));
+    }
+
+    const entry = { name, variant, figure, beside: { ...figure.camera, ...figure.beside }, move, groups, sides };
     loaded.set(key, entry);
     return entry;
   }
@@ -341,12 +373,19 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     for (let i = 0; i < 3; i++) cam.at[i] += (target.at[i] - cam.at[i]) * k;
 
     // The view leans a little with the pointer, which gives the dots their depth.
-    const near = mouse && !still;
-    leanX += ((near ? Math.max(-1.4, Math.min(1.4, pointer.x)) : 0) - leanX) * (1 - Math.exp(-dt * 3));
-    leanY += ((near ? Math.max(-1.4, Math.min(1.4, pointer.y)) : 0) - leanY) * (1 - Math.exp(-dt * 3));
+    const lean = mouse && !still ? target.lean ?? 1 : 0;
+    leanX += (lean * Math.max(-1.4, Math.min(1.4, pointer.x)) - leanX) * (1 - Math.exp(-dt * 3));
+    leanY += (lean * Math.max(-1.4, Math.min(1.4, pointer.y)) - leanY) * (1 - Math.exp(-dt * 3));
     const yaw = cam.yaw - leanX * 0.09, pitch = cam.pitch + leanY * 0.05;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
     matrix.set([cy, sp * sy, -cp * sy, 0, cp, sp, sy, -sp * cy, cp * cy]);
+  }
+
+  function paint(groups: Group[]): void {
+    for (const { layout, dots } of groups) {
+      gl!.bindVertexArray(layout[now]);
+      gl!.drawArrays(gl!.POINTS, 0, dots);
+    }
   }
 
   /** From here on, this frame is the last one. */
@@ -428,13 +467,15 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
     // Move.
     const next = 1 - now;
-    const { move, layout } = current;
+    const { move, groups, sides } = current, { aside } = figure, wide = aside && !beside;
+    // The sides end where the canvas does, after a first frame that puts all of them in their places. Next to a
+    // title there is no room for them.
+    if (sides) groups[1].dots = !wide ? 0 : first ? sides.count : sides.before(moment.half + 0.3);
     g.useProgram(move.handle);
     g.uniform1f(move.at('u_time'), time);
     g.uniform1f(move.at('u_dt'), dt);
     g.uniform1f(move.at('u_since'), since);
     g.uniform1f(move.at('u_dark'), dark);
-    g.uniform1f(move.at('u_snap'), still ? 1 : 0);
     g.uniform4fv(move.at('u_live'), live);
     g.uniform4fv(move.at('u_lived'), lived);
     g.uniform4f(move.at('u_pointer'), pointer.x, pointer.y, 0.2, touch * (pressed ? 34 : 15));
@@ -443,13 +484,20 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.uniform1f(move.at('u_dist'), CAMERA_DISTANCE);
     if (figure.data) g.uniform4fv(move.at('u_data'), figure.data);
     if (joints) g.bufferData(g.UNIFORM_BUFFER, joints, g.STREAM_DRAW);
+    g.uniform1i(move.at('u_wide'), wide ? 1 : 0);
+    if (wide) g.uniform1fv(move.at('u_aside'), aside);
 
-    g.bindVertexArray(layout[now]);
     g.enable(g.RASTERIZER_DISCARD);
-    g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, feedback[next]);
-    g.beginTransformFeedback(g.POINTS);
-    g.drawArrays(g.POINTS, 0, dots);
-    g.endTransformFeedback();
+    groups.forEach(({ layout, feedback, dots }, i) => {
+      // The sides don't come from another drawing, so they start in their places.
+      g.uniform1f(move.at('u_snap'), still || (first && i) ? 1 : 0);
+      g.uniform1f(move.at('u_grow'), i && !still ? since : 60);
+      g.bindVertexArray(layout[now]);
+      g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, feedback[next]);
+      g.beginTransformFeedback(g.POINTS);
+      g.drawArrays(g.POINTS, 0, dots);
+      g.endTransformFeedback();
+    });
     g.bindTransformFeedback(g.TRANSFORM_FEEDBACK, null);
     g.disable(g.RASTERIZER_DISCARD);
     now = next;
@@ -469,16 +517,17 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.uniform1f(draw.at('u_room'), room);
     g.uniform3f(draw.at('u_ink'), ink[0], ink[1], ink[2]);
     g.uniform3f(draw.at('u_accent'), accent[0], accent[1], accent[2]);
-    g.bindVertexArray(layout[now]);
+    g.uniform1i(draw.at('u_wide'), wide ? 1 : 0);
+    if (wide) g.uniform1fv(draw.at('u_aside'), aside);
 
     g.uniform1i(draw.at('u_hide'), 1);
     g.colorMask(false, false, false, false);
-    g.drawArrays(g.POINTS, 0, dots);
+    paint(groups);
 
     g.uniform1i(draw.at('u_hide'), 0);
     g.colorMask(true, true, true, true);
     g.depthMask(false);
-    g.drawArrays(g.POINTS, 0, dots);
+    paint(groups);
     g.bindVertexArray(null);
 
     if (figure.anchor && options.onAnchor) {
@@ -504,23 +553,27 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   let slow = 0, counted = 0;
 
   function tick(stamp: number): void {
-    handle = requestAnimationFrame(tick);
+    // The next frame is asked for at the very end. So a drawing that fails does it once, and not sixty times a second.
+    handle = 0;
     const elapsed = stamp - last;
-    if (elapsed < MIN_FRAME_MS) return;
-    last = stamp;
-    frame(Math.min(elapsed, 34) / 1000);
-
-    // Struggling? Draw fewer pixels rather than fewer frames.
-    if (elapsed < 200) {
-      slow += elapsed;
-      if (++counted === 50) {
-        if (slow / 50 > SLOW_FRAME_MS && quality > 0.5) {
-          quality *= 0.8;
-          measure();
-        }
-        slow = counted = 0;
-      }
+    if (elapsed >= MIN_FRAME_MS) {
+      last = stamp;
+      frame(Math.min(elapsed, 34) / 1000);
+      keepUp(elapsed);
     }
+    handle = requestAnimationFrame(tick);
+  }
+
+  /** Struggling? Then draw fewer pixels rather than fewer frames. */
+  function keepUp(elapsed: number): void {
+    if (elapsed >= 200) return;
+    slow += elapsed;
+    if (++counted < 50) return;
+    if (slow / 50 > SLOW_FRAME_MS && quality > 0.5) {
+      quality *= 0.8;
+      measure();
+    }
+    slow = counted = 0;
   }
 
   function update(): void {
