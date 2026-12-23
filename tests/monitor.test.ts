@@ -44,6 +44,14 @@ describe.each([16000, 12000])('with %i dots', count => {
   });
 });
 
+// The acts all use the same numbers, and the next ones are made while the first one is on the screen.
+test.each(names)('the screen stays as it is while %s is being made', (_, index) => {
+  ACTS[0].act.pose(2);
+  const before = things.slice();
+  layOut(index);
+  expect(things).toEqual(before);
+});
+
 test.each(names)('nothing in %s leaves the screen', (_, index) => {
   const { act } = ACTS[index], dots = layOut(index).filter(dot => dot.part === THING && dot.tone > 10);
   for (let t = 0; t < act.long; t += 0.15) {

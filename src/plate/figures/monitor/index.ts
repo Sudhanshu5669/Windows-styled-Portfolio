@@ -39,8 +39,11 @@ function build(s: Stipple, index: number): void {
 
   // Up to here it's the same in every act.
   const shared = s.count - s.left, { act: { pose }, all } = ACTS[index];
+  // Another act may be on the screen right now, and they all use the same numbers. So put those back afterwards.
+  const before = things.slice();
   pose(0);
   for (const thing of all) thing.draw(new Pen(s, thing.id, thing.level));
+  things.set(before);
   for (let i = 0; s.left; i++) {
     const [a, b] = s.even(i);
     s.dot(SPARE, [(a - 0.5) * WIDE * DOT, (b - 0.5) * HIGH * DOT, 0]);
