@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readSource } from '../blog/markdown';
-import { profile, type Project } from '../config/profile';
+import { profile, shownProjects, type Project } from '../config/profile';
 import { typeset } from '../site/typeset';
 import { DIAGRAMS } from './diagrams';
 import { inWords } from './layout';
@@ -16,10 +16,21 @@ export interface Article {
   /** The page is at /projects/<slug>, and its diagram has the same name. */
   slug: string;
   project: Project;
-  /** Which project it is, counted from the top. Every one has its own solid in the cave. */
-  number: number;
   description: string;
   markdown: string;
+}
+
+const fileOf = (slug: string) => path.join(FOLDER, `${slug}.md`);
+
+function read(project: Project): Article {
+  const slug = slugOf(project.name);
+  const fail = (why: string): never => {
+    throw new Error(`content/projects/${slug}.md: ${why}`);
+  };
+  if (!fs.existsSync(fileOf(slug))) fail(`this file is missing. It's the page about ${project.name}`);
+  const { need, markdown } = readSource(fs.readFileSync(fileOf(slug), 'utf8'), fail);
+  if (!DIAGRAMS[slug]) fail(`src/projects/diagrams.ts has no diagram called "${slug}"`);
+  return { slug, project, description: typeset(need('description')), markdown };
 }
 
 let articles: Article[] | undefined;
@@ -27,18 +38,13 @@ let articles: Article[] | undefined;
 /** Every project with a page, in the order of profile.ts. */
 export function allArticles(): Article[] {
   if (articles && process.env.NODE_ENV !== 'development') return articles;
-  articles = profile.projects.filter(project => !project.hidden).map((project, number) => {
-    const slug = slugOf(project.name), file = `content/projects/${slug}.md`;
-    const fail = (why: string): never => {
-      throw new Error(`${file}: ${why}`);
-    };
-    if (!fs.existsSync(path.join(FOLDER, `${slug}.md`))) fail(`this file is missing. It's the page about ${project.name}`);
-    const { need, markdown } = readSource(fs.readFileSync(path.join(FOLDER, `${slug}.md`), 'utf8'), fail);
-    if (!DIAGRAMS[slug]) fail(`src/projects/diagrams.ts has no diagram called "${slug}"`);
-    return { slug, project, number, description: typeset(need('description')), markdown };
-  });
+  articles = shownProjects.map(read);
   return articles;
 }
+
+/** What is written about hidden projects. Nobody gets to see it, but the tests keep an eye on it for when they come back. */
+export const hiddenArticles = (): Article[] =>
+  profile.projects.filter(({ name, hidden }) => hidden && fs.existsSync(fileOf(slugOf(name)))).map(read);
 
 /** A piece of an article: text, a diagram, or something to play with. */
 export type Part = { text: string } | { kind: 'diagram' | 'play'; name: string; caption: string };

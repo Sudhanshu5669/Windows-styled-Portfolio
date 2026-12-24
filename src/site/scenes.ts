@@ -7,8 +7,8 @@ export interface Scene {
   boxed?: boolean;
   /** True when the drawing should just scroll away, so it does not distract from reading. */
   passing?: boolean;
-  /** Which solid is held up to the fire in the cave. Pointing at a project changes it. */
-  solid?: number;
+  /** Which shape is held up to the fire in the cave. Pointing at a project changes it. */
+  shape?: number;
   /** True when it closes the page, after all the text, instead of standing next to the title. */
   last?: boolean;
 }
@@ -23,8 +23,8 @@ export const SCENES: Record<string, readonly Scene[]> = {
 
 export const LOST: readonly Scene[] = [{ figure: 'abyss' }];
 
-/** What stands in the margins of a page while no drawing is in sight. On the projects page, every project has its own solid. */
-export const marginOf = (path: string): MarginName => (path === '/projects' ? 'elements' : 'desk');
+/** What stands in the margins of a page while no drawing is in sight. On the projects page that's a shape for every project. */
+export const marginOf = (path: string): MarginName => (path === '/projects' ? 'projects' : 'desk');
 
 export const CAPTIONS: Record<SceneName, { title: string; text: string }> = {
   monitor: {

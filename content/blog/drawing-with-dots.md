@@ -32,7 +32,7 @@ From then on the card does the work. For every frame it figures out where each d
 
 ## Nobody draws the shadow
 
-On the projects page a solid turns in front of a fire and its shadow moves across the wall of a cave. I never draw that shadow. Every dot on the wall looks back towards the fire and checks whether the solid is in the way. If it is, the dot goes dark.
+On the projects page something is held up to a fire, and its shadow moves across the wall of a cave. It could be a pen that fills in a form, or somebody talking to a computer. I never draw that shadow. Every dot on the wall looks back towards the fire and checks whether anything is in the way. If there is, the dot goes dark.
 
 I think Plato would have had something to say about it.
 
@@ -42,7 +42,7 @@ The words come first. Dots shrink to nothing before they touch a line of text, t
 
 When you scroll down a page on a wide screen, they leave the picture altogether and go and stand in the margins: as a floppy disk, a book, a keyboard that types by itself, a small neural network that really adds up its numbers, and Claude, ChatGPT and Gemini having a chat.
 
-On the projects page they turn into five solids instead, and pointing at a project lights one of them up. Those are Plato again. He thought everything was made of them: earth, air, water, fire, and one for the heavens.
+On the projects page they turn into the projects instead. There is an orchestrator that hands out work to its virtual machines, and Claude teaches at a blackboard. Point at a project, and its shape lights up and gets to work.
 
 They don't do that here, because this is a page for reading.
 

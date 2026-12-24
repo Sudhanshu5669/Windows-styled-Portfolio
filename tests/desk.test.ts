@@ -7,21 +7,10 @@ import { KEYS, SCRIPT } from '../src/plate/figures/desk/keyboard';
 import { sum, SUMS, think } from '../src/plate/figures/desk/network';
 import { BUBBLE, HAND, LIT, PLAIN, SHADED, SPARE } from '../src/plate/figures/desk/parts';
 import { Frame, numbers } from '../src/plate/figures/desk/pieces';
-import { RANGE, Stipple, STRIDE } from '../src/plate/stipple';
 import { marginOf, SCENES } from '../src/site/scenes';
+import { dotsOf, seenAt, WINDOWS } from './dots';
 
-const desk = figureFor('desk');
-
-function layOut(dots = 16000) {
-  const s = new Stipple(dots, 7);
-  desk.build(s);
-  const view = new DataView(s.finish());
-  return Array.from({ length: dots }, (_, i) => {
-    const at = i * STRIDE, place = (n: number) => (view.getInt16(at + n, true) / 32767) * RANGE;
-    const part = view.getUint8(at + 12), row = view.getUint8(at + 15);
-    return { x: place(0), y: place(2), z: place(4), a: place(6) / RANGE, part, row };
-  });
-}
+const desk = figureFor('desk'), layOut = (dots?: number) => dotsOf(desk, dots);
 
 // A drawing that runs out of dots leaves things out without a word.
 test.each([16000, 12000])('everything in the margins has its dots, with %i of them', dots => {
@@ -35,9 +24,8 @@ test('the margins have no more numbers than every graphics card can take', () =>
 const show = (moment: Partial<Moment>) => {
   desk.live!({ still: false, pointer: null, scrolled: 0, half: 1.6, column: 0.8, ...moment } as Moment, new Float32Array(4));
 };
-const windows = [[1120, 800], [1280, 720], [1280, 800], [1440, 900], [1920, 1080], [2560, 1300]];
 
-test.each(windows)('nothing touches the text or the edge of a window of %i by %i', (wide, high) => {
+test.each(WINDOWS)('nothing touches the text or the edge of a window of %i by %i', (wide, high) => {
   // Half the window's height is 1, and the column of text is 720 pixels wide.
   const half = wide / high, column = 720 / high, dots = layOut();
   let near = Infinity, far = 0;
@@ -54,8 +42,7 @@ test.each(windows)('nothing touches the text or the edge of a window of %i by %i
         const size = numbers[at + 3], [px, py, pz] = numbers.subarray(at + 8, at + 11);
         place = [px + Math.hypot(x, y) * size * Math.sign(px), py, pz];
       } else continue;
-      // The eye is 4.2 away from the page.
-      const seen = Math.abs(place[0]) * (4.2 / (4.2 - place[2]));
+      const seen = seenAt(place);
       near = Math.min(near, seen);
       far = Math.max(far, seen);
     }
@@ -104,8 +91,8 @@ test('a bubble has faded before the next one opens', () => {
   expect(moves).toBeGreaterThan(5);
 });
 
-test('the solids stay on the projects page, and everyone else gets the desk', () => {
-  expect(Object.keys(SCENES).filter(path => marginOf(path) === 'elements')).toEqual(['/projects']);
+test('the shapes of the projects stay on their page, and everyone else gets the desk', () => {
+  expect(Object.keys(SCENES).filter(path => marginOf(path) === 'projects')).toEqual(['/projects']);
 });
 
 test('all three agents have something to say in every conversation', () => {

@@ -7,7 +7,7 @@ import { ADVANCE, glyph } from '../monitor/font';
 import { LIT, PLAIN, RIM, SHADED } from './parts';
 
 /** Rows of four numbers for one frame. The engine keeps those of the frame before right behind them. */
-export const ROWS = 128;
+export const ROWS = 256;
 export const numbers = new Float32Array(ROWS * 4 * 2);
 
 let taken = 0;
@@ -104,19 +104,28 @@ export function rounded(wide: number, high: number, round: number): (t: number) 
   };
 }
 
-/** Draws one thing. Its dots line up about where it is going to stand, so they don't have to cross on their way there. */
+/**
+ * Draws one thing. Its dots line up about where it is going to stand, so they don't have to cross on their way there.
+ * `zoom` is for a drawing in which it's larger than in the margins.
+ */
 export class Pen {
-  constructor(readonly s: Stipple, private readonly x: number, private readonly y: number) {}
+  constructor(readonly s: Stipple, private readonly x: number, private readonly y: number, private readonly zoom = 1) {}
+
+  /** The same pen, for a piece that stands somewhere else. */
+  at(x: number, y: number): Pen {
+    return new Pen(this.s, this.x + x * this.zoom, this.y + y * this.zoom, this.zoom);
+  }
+
+  private place([x, y]: Vec3): Vec3 {
+    return [this.x + x * this.zoom, this.y + y * this.zoom, 0];
+  }
 
   dot(part: number, p: Vec3, o: DotOptions = {}, where: Vec3 = p): void {
-    this.s.dot(part, [this.x + where[0], this.y + where[1], 0], { tone: 1, ...o, store: p });
+    this.s.dot(part, this.place(where), { tone: 1, ...o, hide: (o.hide ?? 0) * this.zoom, store: p });
   }
 
   line(part: number, curve: Curve, o: Look = {}, gap = GAP): void {
-    this.s.line(part, gap, t => {
-      const [x, y] = curve(t);
-      return [this.x + x, this.y + y, 0];
-    }, t => {
+    this.s.line(part, gap, t => this.place(curve(t)), t => {
       const look = typeof o === 'function' ? o(t) : o;
       return look && { ...look, store: curve(t) };
     }, curve);
@@ -176,8 +185,8 @@ export class Pen {
     }
   }
 
-  /** A box with round corners and some depth: the outline of both ends, and what is between them. */
-  box(row: number, wide: number, high: number, deep: number, round: number, part = PLAIN, gap = GAP): void {
+  /** A box with round corners and some depth: the outline of both ends, and what is between them. `apart` spreads out the dots there. */
+  box(row: number, wide: number, high: number, deep: number, round: number, part = PLAIN, gap = GAP, apart = 1): void {
     const edge = rounded(wide, high, round), long = 2 * (wide + high) - (8 - 2 * Math.PI) * round, lit = part === LIT ? 1 : 0;
     for (const end of [1, -1]) {
       this.line(part, t => {
@@ -196,7 +205,7 @@ export class Pen {
       }
     }
     // The sides are in the shade.
-    const rows = Math.max(1, Math.round(deep / 0.022));
+    const rows = Math.max(1, Math.round(deep / (0.022 * apart)));
     for (let i = 0; i < rows; i++) {
       const z = ((i + 0.5) / rows - 0.5) * deep;
       this.line(SHADED, t => {
@@ -205,7 +214,7 @@ export class Pen {
       }, t => {
         const [, , nx, ny] = edge(t);
         return { order: row, n: [nx, ny, 0], a: lit, tone: 0.5 };
-      }, 0.0165);
+      }, 0.0165 * apart);
     }
   }
 }

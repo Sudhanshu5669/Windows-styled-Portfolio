@@ -1,6 +1,5 @@
 import type { SceneName } from './figures';
 import { banyanNote } from './figures/banyan';
-import { bowed, HEADS } from './figures/krishna';
 import { nowShowing } from './figures/monitor';
 import { BEAT, PLANKS } from './figures/ship';
 
@@ -13,9 +12,7 @@ export function noteFor(figure: SceneName, time: number): string {
     case 'monitor':
       return nowShowing().note;
     case 'krishna':
-      return bowed() < HEADS
-        ? `${bowed()} of ${HEADS} heads have bowed. Press and hold to speed up the dance.`
-        : `All ${HEADS} heads have bowed.`;
+      return '';
     case 'ship': {
       const planks = Math.min(PLANKS, Math.floor(time / BEAT));
       return planks < PLANKS
@@ -26,7 +23,7 @@ export function noteFor(figure: SceneName, time: number): string {
       return banyanNote(!canPoint());
     case 'cave':
       // Only the projects page has something to point at.
-      return document.querySelector('[data-solid]') && canPoint()
+      return document.querySelector('[data-shape]') && canPoint()
         ? 'Point at a project to hold its shape up to the fire.'
         : '';
     case 'river':

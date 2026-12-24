@@ -7,7 +7,8 @@ import { floppy, FLOPPY } from './floppy';
 import { keyboard, KEYBOARD } from './keyboard';
 import { network, NETWORK } from './network';
 import * as part from './parts';
-import { Frame, numbers, Pen, ROWS } from './pieces';
+import { Frame, numbers, Pen } from './pieces';
+import { PIECES } from './shader';
 import type { Thing } from './thing';
 
 // Things from my desk. When the text needs the middle of the page, the dots of the drawing go and stand in the margins
@@ -42,17 +43,10 @@ function build(s: Stipple): void {
 const f = (x: number) => x.toFixed(4);
 
 const glsl = /* glsl */ `
-layout(std140) uniform Numbers { vec4 u_numbers[${ROWS * 2}]; };
-vec4 row(int i) { return u_numbers[past ? i + ${ROWS} : i]; }
-float number(int first, int i) { vec4 four = row(first + i / 4); return four[i % 4]; }
-/** Where a place on a piece is, and which way it faces. */
-vec3 carry(int k, vec3 p) { vec4 q = vec4(p, 1.); return vec3(dot(row(k), q), dot(row(k + 1), q), dot(row(k + 2), q)); }
-vec3 spin(int k, vec3 n) { return normalize(vec3(dot(row(k).xyz, n), dot(row(k + 1).xyz, n), dot(row(k + 2).xyz, n))); }
-
+${PIECES}
 /** A page waits this far below the book. Dots that come from that far are there at once, without fading in. */
 const float WAITS = .25;
 
-// live: x how far the page has been scrolled, y half the width of the column of text, z half the width of the page.
 Mark place(float t) {
   vec3 p = rest(), n = a_norm.xyz;
   int kind = part(), k = int(a_info.w);
@@ -60,44 +54,21 @@ Mark place(float t) {
   // The pointer may push them around a little, but not so far that you can't tell what they are.
   loose = .1;
 
-  if (kind == ${part.DUST} || kind == ${part.SPARE}) {
-    float x = sign(p.x) * mix(live.y, live.z, abs(p.x));
-    float y = mod(p.y + 1.15 + live.x * (.08 + .16 * a) + t * .006, 2.3) - 1.15;
-    float glow = kind == ${part.DUST} ? .6 + .3 * sin(t * (.5 + a) + a * 40.) : 0.;
-    return Mark(vec3(x, y, -.2), -1., glow, 0.);
-  }
-
-  if (kind == ${part.LIMB} || kind == ${part.HAND}) {
-    vec4 from = row(k), bend = row(k + 1), to = row(k + 2);
-    vec3 q = to.xyz + vec3(turn(to.w) * p.xy, p.z) * from.w;
-    if (kind == ${part.LIMB}) {
-      q = mix(mix(from.xyz, bend.xyz, p.x), mix(bend.xyz, to.xyz, p.x), p.x);
-      vec2 along = normalize(mix(bend.xy - from.xy, to.xy - bend.xy, p.x) + 1e-5);
-      q.xy += vec2(-along.y, along.x) * p.y * from.w;
-    }
-    return Mark(q, -1., bend.w > .02 ? weight * bend.w : -.02, b);
-  }
+  if (kind == ${part.DUST} || kind == ${part.SPARE}) return dust(p, a, t);
+  if (kind == ${part.LIMB} || kind == ${part.HAND}) return limb(k, p, weight, b);
 
   int piece = k;
   float seen = 1.;
   if (kind == ${part.LIT} || (kind == ${part.SHADED} && a > .5)) accent = 1.;
 
   if (kind == ${part.RIM}) {
-    // The corner bends away exactly where it faces neither towards you nor away from you.
-    mat3 turned = transpose(mat3(row(k).xyz, row(k + 1).xyz, row(k + 2).xyz));
-    vec3 eye = toEye(carry(k, vec3(0.))) * turned;
-    vec2 away = normalize(vec2(-eye.y, eye.x) + 1e-5) * sign(a);
-    p.xy = sign(away) * p.xy + away * abs(a);
+    p.xy = rim(k, p.xy, a);
     accent = b;
     b = 0.;
   } else if (kind == ${part.EYE}) {
-    vec4 face = row(k + 4);
-    p.xy = vec2(a * .02 + face.x * .0075, .004 + face.y * .005 + p.y * face.z) + vec2(p.x, 0.);
+    p.xy = eye(k, p.xy, a);
   } else if (kind == ${part.MOUTH}) {
-    // Closed it's a smile, and open it's a smile with something to say.
-    vec4 face = row(k + 4);
-    float wide = .0088, dip = 1. - p.x * p.x;
-    p.xy = vec2(p.x * wide + face.x * .0075, -.0125 + face.y * .005 - .0042 * dip - p.y * dip * .0145 * face.w);
+    p.xy = mouth(k, p.xy);
   } else if (kind == ${part.BUBBLE}) {
     p.x += a * row(k + 3).w;
   } else if (kind == ${part.WORD}) {
@@ -165,14 +136,7 @@ Mark place(float t) {
 
   float show = row(piece + 3).x;
   vec3 q = carry(piece, p);
-  // What faces away from you is out of sight. An edge belongs to two faces, and one of them is enough.
-  bool side = dot(n, n) > .1;
-  if (side || abs(b) > .5) {
-    vec3 eye = toEye(q);
-    float flank = side ? dot(spin(piece, n), eye) : -1.;
-    float end = abs(b) > .5 ? b * dot(spin(piece, vec3(0., 0., 1.)), eye) : -1.;
-    seen *= smoothstep(0., .08, max(flank, end));
-  }
+  seen *= inSight(piece, q, n, b);
   // Less than nothing when it's gone, or it would still hide what is behind it.
   weight = seen * show > .004 ? weight * seen * show : -.02;
   return Mark(q, kind == ${part.SHADED} ? shade(spin(piece, n)) : -1., weight, accent);

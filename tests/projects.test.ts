@@ -2,8 +2,8 @@ import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { minutesOf } from '../src/blog/markdown';
 import { articleText } from '../src/config/agentsText';
-import { profile } from '../src/config/profile';
-import { allArticles, partsOf, plainText } from '../src/projects/articles';
+import { shownProjects } from '../src/config/profile';
+import { allArticles, hiddenArticles, partsOf, plainText } from '../src/projects/articles';
 import { DIAGRAMS } from '../src/projects/diagrams';
 import { BODY, LABEL, plan, type Plan, type Rect, sketch, textWidth, TITLE } from '../src/projects/layout';
 import { AGENTS, columnOf, reduce, SAMPLE, tierOf } from '../src/projects/plays/board';
@@ -17,12 +17,13 @@ import { addWorker, BATCH, isBusy, push, removeWorker, START as TOPIC, tick, typ
 import { cheapest, STEPS, VOICEBOTS } from '../src/projects/plays/voicebots';
 import { slugOf } from '../src/projects/slug';
 
-const articles = allArticles();
+// The hidden ones have to be ready to come back at any time, so they're checked like the others.
+const shown = allArticles(), articles = [...shown, ...hiddenArticles()];
 const embeds = articles.flatMap(({ slug, markdown }) => partsOf(markdown).flatMap(part => ('text' in part ? [] : [{ slug, ...part }])));
 
 describe('the pages about projects', () => {
   test('every project that is shown has one, in the same order', () => {
-    expect(articles.map(({ project }) => project.name)).toEqual(profile.projects.filter(p => !p.hidden).map(p => p.name));
+    expect(shown.map(({ project }) => project.name)).toEqual(shownProjects.map(project => project.name));
     expect(new Set(articles.map(({ slug }) => slug)).size).toBe(articles.length);
   });
 

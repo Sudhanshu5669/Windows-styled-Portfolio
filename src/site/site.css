@@ -260,16 +260,6 @@
       padding-block: 0 1.75rem;
     }
   }
-  /* Its note gets shorter in the end. The drawing below it shouldn't jump then. */
-  @media (prefers-reduced-motion: no-preference) {
-    .plate[data-last] .plate-note {
-      min-height: 3.04em;
-
-      @media (min-width: 48rem) {
-        min-height: 4.56em;
-      }
-    }
-  }
   /* One with hard edges stays inside the column. Its box is as large as the drawing, and as wide as the text. */
   .plate[data-boxed] {
     margin-top: 2.25rem;

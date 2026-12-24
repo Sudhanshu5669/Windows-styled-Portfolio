@@ -1,6 +1,6 @@
 import { allPosts, type Post } from '../blog/posts';
 import { allArticles, plainText, type Article } from '../projects/articles';
-import { profile as p, type Project } from './profile';
+import { profile as p, shownProjects, type Project } from './profile';
 import { absolute, pages } from './site';
 
 /**
@@ -42,7 +42,7 @@ ${bullets(p.skills.map(group => `${group.label}: ${group.items.join(', ')}`))}
 
 ## Projects
 
-${bullets(p.projects.map(x => `${x.url ? `[${x.name}](${x.url})` : x.name}: ${x.description} ${kindOf(x)}. Built with ${x.stack.join(', ')}.${howItWorks(x.name)}`))}
+${bullets(shownProjects.map(x => `${x.url ? `[${x.name}](${x.url})` : x.name}: ${x.description} ${kindOf(x)}. Built with ${x.stack.join(', ')}.${howItWorks(x.name)}`))}
 
 ## Blog posts
 

@@ -3,7 +3,7 @@
 import React, { useRef, useState } from 'react';
 import Draggable from 'react-draggable';
 import styled, { createGlobalStyle } from 'styled-components';
-import { profile, type Project } from '@/src/config/profile';
+import { profile, shownProjects, type Project } from '@/src/config/profile';
 import { slugOf } from '@/src/projects/slug';
 
 /** Something that isn't public opens its page on the site. */
@@ -317,7 +317,7 @@ const StatusPanelFixed = styled(StatusPanel)`
 `;
 
 // ─── Data (edit in src/config/profile.ts) ────────────────────────────────────
-const projectsData = profile.projects;
+const projectsData = shownProjects;
 
 // ─── Props ────────────────────────────────────────────────────────────────────
 interface ProjectsProps { onClose: () => void; }

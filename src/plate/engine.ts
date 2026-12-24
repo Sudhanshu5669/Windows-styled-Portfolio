@@ -44,6 +44,8 @@ export interface EngineOptions {
   beside(stage: HTMLElement): boolean;
   /** The column of text. Drawings that fill the whole page stay out of it. */
   column: HTMLElement;
+  /** How much of the window the menu covers at the top, in CSS pixels. */
+  menu: number;
   /** Everything the dots have to keep clear of. */
   text(): Block[];
   dots: number;
@@ -305,7 +307,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   let leanX = 0, leanY = 0, touch = 0;
   const pointer = { x: 0, y: 0 };
   const moment: Moment = {
-    time: 0, dt: 0, since: 0, still: false, pointer: null, pressed: false, beside: false, scrolled: 0, half: 0, column: 0, project,
+    time: 0, dt: 0, since: 0, still: false, pointer: null, pressed: false, beside: false, scrolled: 0, top: 0, half: 0, column: 0, project,
   };
 
   function measure(): void {
@@ -407,7 +409,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     if (wanted) {
       const next = load(wanted.name, wanted.variant);
       if (next.move.ready() && draw.ready()) {
-        // A new drawing lets the dots drift first. A new solid in the same cave does not.
+        // A new drawing lets the dots drift first. Something else held up in the same cave does not.
         if (next.move !== current?.move) since = 0;
         current = next;
         stage = wanted.stage;
@@ -440,6 +442,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     } else {
       touch *= Math.exp(-dt * 10);
     }
+    aim(dt, camera); // before the figure gets to see the moment, because it may ask where things turn up
 
     moment.time = time;
     moment.dt = dt;
@@ -449,6 +452,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     moment.pressed = pressed && onStage;
     moment.beside = beside;
     moment.scrolled = scrollY / unit;
+    moment.top = (page.top + view.y - options.menu) / unit;
     moment.half = width / 2 / unit;
     moment.column = options.column.clientWidth / 2 / unit;
     const turn = current.figure.turn?.(moment) ?? current.variant;
@@ -468,7 +472,6 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     }
     dark += ((palette.dark ? 1 : 0) - dark) * fade;
     room += ((figure.room ?? ROOM) - room) * fade;
-    aim(dt, camera);
 
     // Move.
     const next = 1 - now;

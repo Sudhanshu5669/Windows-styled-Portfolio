@@ -17,6 +17,8 @@ export interface Moment {
   beside: boolean;
   /** How far down the page the visitor is, in the drawing's units. */
   scrolled: number;
+  /** How high up you can see the drawing, in the same units as the pointer. What is above that is behind the menu. */
+  top: number;
   /** Half the width of the canvas, and of the column of text in the middle of it. */
   half: number;
   column: number;
@@ -59,7 +61,7 @@ export interface Figure {
   grain?: number;
   /** Something has to be this far behind a surface to be hidden by it. 0.045 unless it says otherwise. Thin things need less. */
   thin?: number;
-  /** More numbers for the shader, four at a time (read as `u_data`). The faces of a solid, for example. */
+  /** More numbers for the shader, four at a time (read as `u_data`). The outline of a shadow, for example. */
   data?: Float32Array;
   /** The joints of a rig (see rig.ts). `live` moves the first half, and the engine keeps the frame before in the second. */
   joints?: Float32Array;

@@ -18,7 +18,7 @@ import { move, settle } from './wind';
 // the river are.
 
 /** How many heads he has. We only draw some of them. */
-export const HEADS = 101;
+const HEADS = 101;
 
 /** Beats per second, and how much faster it goes for somebody who presses on the drawing. */
 const TEMPO = 0.9;
@@ -30,7 +30,7 @@ let hurry = 0;
 let slid = 0;
 
 /** How many heads have bowed so far. */
-export const bowed = (): number => Math.min(HEADS, step(beat).stamps);
+const bowed = (): number => Math.min(HEADS, step(beat).stamps);
 
 function build(s: Stipple): void {
   settle();

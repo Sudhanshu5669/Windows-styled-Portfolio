@@ -21,8 +21,9 @@ export interface Project {
   icon: string;
   type: string;
   /**
-   * Leave it off the projects page. The desktop and /llms.txt still list it. Every other project needs a page about how it
-   * works, in content/projects, and a diagram in src/projects/diagrams.ts.
+   * Takes it off the site: the pages, the desktop and /llms.txt. What is written about it stays in content/projects, so
+   * taking this out again brings everything back. Every other project needs a page there, about how it works, and a diagram
+   * in src/projects/diagrams.ts.
    */
   hidden?: boolean;
 }
@@ -187,6 +188,7 @@ export const profile = {
       url: 'https://docqna.sudhanshucodes.me/',
       icon: '📄',
       type: 'Web app',
+      hidden: true,
     },
     {
       name: 'Mind Space',
@@ -196,6 +198,7 @@ export const profile = {
       url: 'https://github.com/Sudhanshu5669/Mind-Space',
       icon: '🧠',
       type: 'Mobile app',
+      hidden: true,
     },
     {
       name: 'Termi-Chat',
@@ -204,6 +207,7 @@ export const profile = {
       url: 'https://github.com/Sudhanshu5669/Termi-Chat',
       icon: '👾',
       type: 'CLI tool',
+      hidden: true,
     },
     {
       name: 'This website',
@@ -213,6 +217,7 @@ export const profile = {
       url: 'https://github.com/Sudhanshu5669/Windows-styled-Portfolio',
       icon: '🌊',
       type: 'Website',
+      hidden: true,
     },
     {
       name: 'Windows Portfolio',
@@ -259,3 +264,6 @@ to mistake for a template.`,
     },
   ],
 };
+
+/** The projects that are on the site, in order. */
+export const shownProjects: Project[] = profile.projects.filter(project => !project.hidden);

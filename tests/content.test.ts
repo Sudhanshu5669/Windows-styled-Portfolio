@@ -3,10 +3,10 @@ import zlib from 'node:zlib';
 import { describe, expect, test } from 'vitest';
 import { allPosts } from '../src/blog/posts';
 import { agentsText, postText } from '../src/config/agentsText';
-import { profile } from '../src/config/profile';
+import { profile, shownProjects } from '../src/config/profile';
 import { pages } from '../src/config/site';
 import type { SceneName } from '../src/plate/figures';
-import { allArticles } from '../src/projects/articles';
+import { allArticles, hiddenArticles } from '../src/projects/articles';
 import { CAPTIONS } from '../src/site/scenes';
 
 const inPublic = (path: string) => fs.existsSync(`public${path}`);
@@ -26,6 +26,7 @@ function wordsIn(path: string): string {
 }
 
 describe('links to our own pages and files work', () => {
+  // Pages about hidden projects aren't among them, or nobody could hide one without leaving a dead link somewhere.
   const known = new Set<string>([
     ...pages.map(page => page.path), ...allPosts().map(post => `/blogs/${post.slug}`), ...allArticles().map(({ slug }) => `/projects/${slug}`),
     '/windows', '/llms.txt',
@@ -64,7 +65,7 @@ describe('/llms.txt', () => {
       ...profile.education.flatMap(study => [study.degree, study.school]),
       ...profile.hackathons.map(event => event.name),
       ...profile.skills.flatMap(group => group.items),
-      ...profile.projects.flatMap(project => [project.name, project.url ?? project.name]),
+      ...shownProjects.flatMap(project => [project.name, project.url ?? project.name]),
       ...allPosts().map(post => post.title),
     ];
     expect(expected.filter(item => !text.includes(item))).toEqual([]);
@@ -72,6 +73,12 @@ describe('/llms.txt', () => {
 
   test('has nothing broken in it', () => {
     expect(text).not.toMatch(/undefined|NaN|\[object/);
+  });
+
+  test('says nothing about hidden projects', () => {
+    const hidden = profile.projects.filter(project => project.hidden);
+    const secrets = [...hidden.map(project => project.description), ...hiddenArticles().flatMap(({ slug, description }) => [`/projects/${slug}`, description])];
+    expect(secrets.filter(secret => text.includes(secret))).toEqual([]);
   });
 
   test('keeps the easter egg a secret', () => {

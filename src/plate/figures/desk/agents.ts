@@ -1,18 +1,13 @@
 import { clamp, mix, smooth } from '../../maths';
-import type { DotOptions, Vec3 } from '../../stipple';
+import type { Vec3 } from '../../stipple';
 import { ADVANCE } from '../monitor/font';
-import { burst, FACE, knot, star, type Curve } from './marks';
-import { BUBBLE, EYE, HAND, LIMB, LIT, MOUTH, PLAIN, WORD } from './parts';
-import { GAP, numbers, Piece, reserve, rounded, type Pen } from './pieces';
+import { Agent, HALF, LEG, makeClaude } from './agent';
+import { knot, star } from './marks';
+import { BUBBLE, WORD } from './parts';
+import { Piece, rounded, type Pen } from './pieces';
 import { ARRIVED, type Now, type Thing } from './thing';
 
-// ChatGPT, Claude and Gemini, having a chat. Their icons are their bodies, with a face in the middle, and arms and legs
-// that pop out of the sides.
-
-/** The body: an icon with some depth. */
-const SIZE = 0.23, HALF = SIZE / 2, ROUND = 0.054, DEEP = 0.07, FRONT = DEEP / 2 + 0.001;
-/** From the body down to the ground. */
-const LEG = 0.052;
+// ChatGPT, Claude and Gemini, having a chat.
 
 /** What they talk about. Each of them gets one line, and then they all have to laugh. */
 export const TALKS: readonly (readonly (readonly [who: number, words: string])[])[] = [
@@ -27,17 +22,7 @@ const LETTER = 0.0041;
 /** Half the width of a bubble with these words in it. */
 const halfBubble = (words: string) => ((words.length * ADVANCE - 1) * LETTER) / 2 + 0.017;
 
-/** Everything that one of them is made of. The shader finds the face right behind the body. */
-class Agent {
-  readonly body = new Piece();
-  readonly face = reserve(1);
-  /** Left arm, right arm, left leg, right leg. Each has a start, a bend and an end. */
-  readonly limbs = [0, 1, 2, 3].map(() => reserve(3));
-
-  constructor(readonly mark: () => Curve[], readonly large: number, readonly lit: boolean) {}
-}
-
-export const WHO = [new Agent(knot, 0.098, false), new Agent(burst, 0.093, true), new Agent(star, 0.104, false)];
+export const WHO = [new Agent(knot, 0.098, false), makeClaude(), new Agent(star, 0.104, false)];
 
 /** The bubble goes to whoever is talking. */
 const bubble = new Piece();
@@ -52,55 +37,6 @@ const DOWN: Reach = [0.036, -0.085, 0.046], UP: Reach = [0.05, 0.052, 0.046];
 const DOWN_CLOSE: Reach = [0.022, -0.085, 0.028], UP_CLOSE: Reach = [0.022, 0.052, 0.028];
 /** The one in the middle has to reach up higher, or its hands would be in front of the others' faces. */
 const UP_HIGH: Reach = [0.016, 0.1, 0.03];
-
-function drawAgent(pen: Pen, { body, limbs, mark, large, lit }: Agent, who: number): void {
-  const part = lit ? LIT : PLAIN, { row } = body, spot = ROW[who];
-  const at = ([x, y]: readonly [number, number, ...number[]]): Vec3 => [spot[0] + x, spot[1] + y, 0];
-  pen.box(row, SIZE, SIZE, DEEP, ROUND, part);
-  pen.cover(row, SIZE, SIZE, ROUND, DEEP / 2 - 0.014);
-  pen.cover(row, SIZE, SIZE, ROUND, 0.004 - DEEP / 2, true);
-  for (const curve of mark()) {
-    pen.line(part, t => {
-      const [x, y] = curve(t);
-      return [x * large, y * large, FRONT];
-    }, t => (Math.hypot(...curve(t)) < FACE ? null : { order: row, b: 1 }));
-  }
-
-  // Two eyes and a mouth. How far they are open is up to the shader.
-  for (const side of [-1, 1]) {
-    for (const [ring, dots] of [[0, 1], [0.36, 5], [0.7, 9], [1, 13]]) {
-      for (let i = 0; i < dots; i++) {
-        const angle = (i / dots) * 2 * Math.PI;
-        const p: Vec3 = [0.0058 * ring * Math.sin(angle), 0.0098 * ring * Math.cos(angle), FRONT];
-        pen.dot(EYE, p, { order: row, a: side, b: 1 }, at([side * 0.02, 0]));
-      }
-    }
-  }
-  for (let i = 0; i < 9; i++) {
-    for (let j = 0; j < 4; j++) pen.dot(MOUTH, [i / 4 - 1, j / 3, FRONT], { order: row, b: 1 }, at([0, -0.02]));
-  }
-
-  const colour: DotOptions = { b: lit ? 1 : 0 };
-  limbs.forEach((limb, i) => {
-    const side = i % 2 ? 1 : -1, arm = i < 2, where = at([side * (arm ? HALF + 0.02 : 0.045), arm ? -0.05 : -HALF - 0.03]);
-    for (const row of [-1, 0, 1]) {
-      const dots = Math.round((arm ? 18 : 11) * pen.s.scale);
-      // They stop at the wrist and at the ankle.
-      for (let k = 0; k < dots; k++) pen.dot(LIMB, [((k + 0.5) / dots) * 0.86, row * 0.0036, 0], { ...colour, order: limb }, where);
-    }
-    // A hand is round and has a thumb. A foot is flat below, and longer towards the outside.
-    const outline = (t: number): Vec3 => {
-      const angle = t * 2 * Math.PI, x = Math.sin(angle), y = Math.cos(angle);
-      if (arm) return [0.0145 * x * (1 + 0.12 * Math.cos(2 * angle)), 0.0145 * y, 0.004];
-      return [side * 0.007 + 0.021 * x, Math.max(0.0125 * y, -0.006), 0.012];
-    };
-    pen.line(HAND, outline, { ...colour, order: limb }, GAP * 1.25);
-    for (let k = 0; k < 5; k++) {
-      const p: Vec3 = arm ? [0, 0, 0.003] : [side * 0.007 + (k - 2) * 0.007, 0.003, 0.011];
-      if (!arm || k === 0) pen.dot(HAND, p, { ...colour, order: limb, tone: 0.02, hide: arm ? 0.027 : 0.018 }, where);
-    }
-  });
-}
 
 /** Its left and its right half move apart, as far as the words need it. */
 function drawBubble(pen: Pen): void {
@@ -144,11 +80,6 @@ let visit = -1, before = Infinity;
 /** How ticklish each of them feels right now. The pointer does that. */
 const tickled = WHO.map(() => 0);
 
-/** Tells the shader where an arm or a leg starts, bends and ends. It's gone until it has popped out a little. */
-function move(limb: number, size: number, out: number, from: Vec3, bend: Vec3, to: Vec3, tilt = 0): void {
-  numbers.set([...from, size, ...bend, smooth(0.02, 0.25, out), ...to, tilt], limb * 4);
-}
-
 function pose({ seat, size, time, since, dt, tug, narrow, pointer }: Now): void {
   if (since < before) visit++;
   before = since;
@@ -157,7 +88,7 @@ function pose({ seat, size, time, since, dt, tug, narrow, pointer }: Now): void 
   const typed = clamp((at - 0.15) / (words.length * 0.075 || 1), 0, 1), busy = typed > 0 && typed < 1 ? 1 : 0;
 
   WHO.forEach((agent, i) => {
-    const { body, limbs, face } = agent, [x, y, z] = (narrow ? STACK : ROW)[i];
+    const { body } = agent, [x, y, z] = (narrow ? STACK : ROW)[i];
     const speaks = who === i ? word : 0, listens = word - speaks, speaker = who < 0 ? 0 : ROW[who][0] - ROW[i][0];
 
     // They look at whoever is talking, unless the pointer comes close. When it touches them, it tickles.
@@ -184,28 +115,17 @@ function pose({ seat, size, time, since, dt, tug, narrow, pointer }: Now): void 
 
     const blink = smooth(0.09, 0, Math.abs(((time + i * 1.7) % 3.7) - 1.8));
     const talk = speaks * busy * (0.35 + 0.65 * Math.abs(Math.sin(time * 11)));
-    numbers.set([lookX, lookY, 1 - 0.88 * Math.max(blink, glad * 0.75), Math.max(talk, glad * 0.8, Math.abs(tug) * 0.7)], face * 4);
+    agent.look(lookX, lookY, 1 - 0.88 * Math.max(blink, glad * 0.75), Math.max(talk, glad * 0.8, Math.abs(tug) * 0.7));
 
     for (const side of [-1, 1]) {
       // The hands hang down, unless there is something to say, to laugh about or to be scared of.
       const waving = speaks * (side === (i ? 1 : -1) ? 1 : 0.35), up = Math.max(waving, glad, Math.min(1, Math.abs(tug) * 1.6));
       const down = narrow ? DOWN_CLOSE : DOWN, raised = i === 1 ? UP_HIGH : narrow ? UP_CLOSE : UP;
       const [away, high, elbow] = down.map((v, k) => mix(v, raised[k], up)), shake = 0.014 * up * Math.sin(time * 12 + side);
-      // Everything starts out inside of the body.
-      const pop = (inside: number, outside: number) => mix(inside, outside, out);
-      move(
-        limbs[side < 0 ? 0 : 1], size, out,
-        body.find(side * (HALF - 0.002), -0.022, 0),
-        body.find(side * pop(HALF * 0.9, HALF + elbow), pop(-0.022, mix(-0.04, -0.03, up)), 0.006),
-        body.find(side * pop(HALF * 0.9, HALF + away), pop(-0.022, high + shake + 0.004 * breath), 0.012),
-        side * mix(-0.4, 0.5, up),
-      );
+      agent.arm(side, size, out, up, away, high + shake + 0.004 * breath, elbow);
 
       // The feet stay on the ground while the body moves.
-      const hip = body.find(side * 0.043, -HALF + 0.004, 0), ground = y - HALF - LEG + 0.006;
-      const foot = seat.find(x + side * 0.05, ground + hop * 0.75, z + 0.004);
-      const knee: Vec3 = [(hip[0] + foot[0]) / 2 + side * 0.008 * size, (hip[1] + foot[1]) / 2, (hip[2] + foot[2]) / 2];
-      move(limbs[side < 0 ? 2 : 3], size, out, hip, knee, foot);
+      agent.leg(side, size, out, seat.find(x + side * 0.05, y - HALF - LEG + 0.006 + hop * 0.75, z + 0.004));
     }
 
     if (who !== i) return;
@@ -220,7 +140,7 @@ function pose({ seat, size, time, since, dt, tug, narrow, pointer }: Now): void 
 export const agents: Thing = {
   wide: [0.78, 0.58],
   draw(pen) {
-    WHO.forEach((agent, i) => drawAgent(pen, agent, i));
+    WHO.forEach((agent, i) => agent.draw(pen, ROW[i]));
     drawBubble(pen);
   },
   pose,

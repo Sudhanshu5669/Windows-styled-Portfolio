@@ -46,14 +46,17 @@ The post, in Markdown.
 ### Adding a project
 
 1. Add it to `projects` in `profile.ts`. They are listed in that order, in one group for every company they were built `for`, and one for the rest. The first three are also on the front page.
-2. Write its page. "DocChat RAG" is in `content/projects/docchat-rag.md`, and only needs a `description` at the top. Keep that to two lines, so that the drawing doesn't move down.
+2. Write its page. "Voicebot Pipeline" is in `content/projects/voicebot-pipeline.md`, and only needs a `description` at the top. Keep that to two lines, so that the drawing doesn't move down.
 3. Describe its diagram in `src/projects/diagrams.ts`, under the same name as the file: a list of boxes, a list of lines, and a grid that says what goes where, once for wide screens and once for phones. The small picture in the list is drawn from the same description.
+4. If you like, give it a shape that lights up when somebody points at it. That's a file in `src/plate/figures/projects/`, and more about it is [below](#the-drawings). Without one, nothing happens when you point at the project.
+
+To take a project off the site, add `hidden: true` to it in `profile.ts`. Then it's gone from the pages, the old desktop and `/llms.txt`, but nothing is deleted. Take that out again and everything is back.
 
 In the text, a diagram or something to play with stands on a line of its own:
 
 ```md
-![What it shows, in a sentence.](diagram:docchat-rag)
-![What to try.](play:chunks)
+![What it shows, in a sentence.](diagram:voicebot-pipeline)
+![What to try.](play:voices)
 ```
 
 What you can play with is in `src/projects/plays`. Each is a component, with its rules in a file next to it so that the tests can check them. Those rules are the ones of the real project. Where the numbers are made up, the caption says so.
@@ -73,7 +76,19 @@ The banyan grows out of `profile.ts`: add a job there and the tree gets another 
 
 The monitor plays one short act after another, from a line of code down to the switches it runs on. An act is a file in `figures/monitor/acts/`. It draws a few things on a screen of 180 by 135 dots (`screen.ts` has the pen), and `pose(t)` says where they are `t` seconds after the start. Its place in the list in `acts/index.ts` is its place in the show. What the acts say has to be true: the network really reads the digits, the path really is the shortest, and the tests check it. The name on the casing is in `casing.ts`.
 
-What stands in the margins is in `figures/desk/`, with a file for each thing: three agents, a book, a floppy disk, a neural network and a keyboard. What the agents talk about is at the top of `agents.ts`, what gets typed is in `keyboard.ts`, and the label of the disk is in `floppy.ts`. `index.ts` says where everything stands. Here too the tests check that nothing is made up: the network adds its three numbers, and every letter comes from the right key. It takes a wide screen to have margins at all, and blog posts keep theirs empty.
+What stands in the margins is in `figures/desk/`, with a file for each thing: three agents, a book, a floppy disk, a neural network and a keyboard. What the agents talk about is at the top of `agents.ts`, how they are built is in `agent.ts`, what gets typed is in `keyboard.ts`, and the label of the disk is in `floppy.ts`. `index.ts` says where everything stands. Here too the tests check that nothing is made up: the network adds its three numbers, and every letter comes from the right key. It takes a wide screen to have margins at all, and blog posts keep theirs empty.
+
+On the projects page, the shapes of the projects stand there instead. They are in `figures/projects/`, made of the same kind of pieces:
+
+| Project | Shape | While you point at it |
+| --- | --- | --- |
+| Claims Automation | An orchestrator that hands out claims to its virtual machines (`cluster.ts`) | There is more to do, and two more of them join |
+| Voicebot Pipeline | Somebody talking to a computer, which talks back (`call.ts`) | They get louder |
+| Applier-2 | A pen that fills in one form after another (`form.ts`) | It gets faster, and the longer you point at it the faster it gets |
+| devstory | Claude at a blackboard, the same one as on the other pages (`lesson.ts`) | The lesson goes on faster. What it says is at the top of the file, and the tests check that it's true |
+| Auto-Slop | The icon of YouTube (`video.ts`) | It glows |
+
+At the top of the page, one of them is held up to the fire in Plato's cave (`figures/cave.ts`). If the menu would cover it because the page has scrolled, it comes down as soon as you point at a project. To cast a shadow, every shape also says what is in the way of the light, in its `shadow`. To add one, write a file like these, and put it in the list in `shapes.ts` and the address of its project in the list in `names.ts`, both in the same place. `SEATS` in `index.ts` says where it stands in the margins. The tests check that it doesn't touch the text or its neighbours, and that there are dots enough.
 
 The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the spring that pulls dots into place and the shading. Dots mark the shadows in the light theme and the light in the dark one.
 
@@ -82,11 +97,11 @@ The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the s
 | About | A monitor, and what's under its screen | Pressing it |
 | About, at the very end | Krishna dancing on Kaliya, who is as wide as the page | Pressing and holding |
 | Experience | A banyan, with a trunk for every entry | Pointing at a trunk or an entry, and pressing and holding |
-| Projects | Plato's cave | Pointing at a project |
+| Projects | Plato's cave, with the shape of a project in front of the fire | Pointing at a project |
 | Blogs | Heraclitus' river | Clicking what floats past |
 | 404 | Nietzsche's abyss | Moving the cursor |
 | Margins, while the drawing is out of sight | A few things from my desk, and three agents having a chat | Touching the agents |
-| Margins of the projects page | The five solids | Pointing at a project |
+| Margins of the projects page | The shapes of all projects | Pointing at a project |
 | One of the blog posts | The Ship of Theseus | Switching the theme and watching the sail |
 
 `src/site/scenes.ts` decides which page gets which drawings, and holds the captions. A drawing stands next to the title, unless it's marked `last`: then it closes the page, below the footer and with its caption above it. One that's marked `boxed` has hard edges, so it gets a box of its own inside the column, which it shares with the title by the golden ratio. There is only one canvas, so a page can have several drawings but shows one at a time: the one that's in sight.

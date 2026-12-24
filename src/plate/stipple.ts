@@ -156,14 +156,14 @@ export class Stipple {
 
   /**
    * For drawings that have their first `shared` dots in common. The others are sorted as if they were
-   * spread evenly over a box, whatever they draw. So the common ones end up in the same place in line
-   * every time, and don't move when one of these drawings turns into another.
+   * spread evenly over a box around (x, y), whatever they draw. So the common ones end up in the same
+   * place in line every time, and don't move when one of these drawings turns into another.
    */
-  keep(shared: number, halfWidth: number, halfHeight: number): void {
+  keep(shared: number, halfWidth: number, halfHeight: number, x = 0, y = 0): void {
     const own = this.keys.subarray(shared, this.used);
     const spread = own.map((_, i) => {
       const [a, b] = this.even(i);
-      return place((a * 2 - 1) * halfWidth, (b * 2 - 1) * halfHeight);
+      return place(x + (a * 2 - 1) * halfWidth, y + (b * 2 - 1) * halfHeight);
     }).sort();
     const order = Uint32Array.from(own, (_, i) => i).sort((a, b) => own[a] - own[b]);
     order.forEach((dot, i) => { own[dot] = spread[i]; });

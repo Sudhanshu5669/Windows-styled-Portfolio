@@ -1,7 +1,7 @@
 import { Jaini, Mukta } from 'next/font/google';
 import { allPosts } from '../blog/posts';
 import { profile } from '../config/profile';
-import { SOLIDS } from '../plate/figures/solids';
+import { shapeOf } from '../plate/figures/projects/names';
 import { allArticles } from '../projects/articles';
 import Icon, { type IconName } from './Icon';
 import Nav from './Nav';
@@ -29,8 +29,8 @@ const elsewhere: { label: string; href: string; icon: IconName }[] = [
 export default function Shell({ children }: { children: React.ReactNode }) {
   const posts: Record<string, readonly Scene[]> = Object.fromEntries([
     ...allPosts().map(post => [`/blogs/${post.slug}`, [{ figure: post.figure, passing: true }]]),
-    // A project keeps the solid it has on the projects page.
-    ...allArticles().map(({ slug, number }) => [`/projects/${slug}`, [{ figure: 'cave', passing: true, solid: number % SOLIDS }]]),
+    // A project keeps the shape it has on the projects page.
+    ...allArticles().map(({ slug }) => [`/projects/${slug}`, [{ figure: 'cave', passing: true, shape: shapeOf(slug) }]]),
   ]);
 
   return (

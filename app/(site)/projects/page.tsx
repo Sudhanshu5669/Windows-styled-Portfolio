@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { profile } from '@/src/config/profile';
-import { SOLIDS } from '@/src/plate/figures/solids';
+import { shapeOf } from '@/src/plate/figures/projects/names';
 import { allArticles, type Article } from '@/src/projects/articles';
 import { Thumbnail } from '@/src/projects/Diagram';
 import { pageMeta } from '@/src/site/meta';
@@ -20,7 +20,7 @@ export default function ProjectsPage() {
       <div className="intro">
         <h1>Projects</h1>
         <p className="mt-3 text-lead text-soft">
-          Things I’ve built, from a backend for claims to a chat app that never leaves the terminal.
+          Things I’ve built, from a backend for claims to a video channel that runs itself.
         </p>
       </div>
 
@@ -39,10 +39,9 @@ function Group({ title, of }: { title: string; of: Article[] }) {
     <section className="section">
       <h2>{title}</h2>
       <ul className="rows">
-        {of.map(({ slug, project, number }) => (
-          // Plate listens for data-solid: each project is a different solid in the drawing.
-          // There are only five of those, so after that they start again.
-          <li key={slug} data-solid={number % SOLIDS} className="row">
+        {of.map(({ slug, project }) => (
+          // Plate listens for data-shape: each project has a shape of its own in the drawing.
+          <li key={slug} data-shape={shapeOf(slug)} className="row">
             <Thumbnail name={slug} />
             <div>
               <h3><Link href={`/projects/${slug}`} className="row-link">{project.name}</Link></h3>

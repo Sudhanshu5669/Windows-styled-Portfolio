@@ -16,8 +16,8 @@ import { CAPTIONS, LOST, marginOf, SCENES, type Scene } from './scenes';
 
 const PHONE = '(max-width: 47.99rem)';
 const STILL = '(prefers-reduced-motion: reduce)';
-/** With less than this much of a drawing on screen, the dots go to the margins. */
-const ENOUGH = 0.4;
+/** With less than this much of a drawing on screen, the dots go to the margins. In the cave there has to be room for a shape. */
+const enough = (figure: SceneName) => (figure === 'cave' ? 0.7 : 0.4);
 
 function whenIdle(run: () => void): () => void {
   if (typeof requestIdleCallback === 'function') {
@@ -88,6 +88,7 @@ export default function Plate({ posts, children, footer }: Props) {
       const engine = plate.createEngine(canvas, {
         beside: box => getComputedStyle(box).getPropertyValue('--beside') === '1',
         column,
+        menu: parseFloat(getComputedStyle(root).scrollPaddingTop) || 0,
         text: () => [...[...column.querySelectorAll('.intro > *')].map(wordsIn), ...root.querySelectorAll('figcaption > *, .body, footer > :not(.plate)')],
         dots: matchMedia(PHONE).matches ? 12000 : 16000,
         maxPixelRatio: 2,
@@ -145,14 +146,14 @@ export default function Plate({ posts, children, footer }: Props) {
     const seen: number[] = [];
     /** Which one has the dots, and whether they are out in the margins instead. */
     let active = 0, aside: boolean | undefined;
-    /** The solid that is held up to the fire in the cave. */
-    let solid = scenes[0].solid ?? 0;
+    /** The shape that is held up to the fire in the cave. */
+    let shape = scenes[0].shape ?? 0;
 
     const draw = () => {
       const { figure, passing } = scenes[active];
       // Blog posts and project pages are for reading, so there the margins stay empty.
       if (aside && !passing) engine.show(margin, boxes[active]);
-      else engine.show(figure, boxes[active], figure === 'cave' ? solid : 0);
+      else engine.show(figure, boxes[active], figure === 'cave' ? shape : 0);
     };
     // Only a canvas behind the whole page has margins to go to.
     const pageWide = () => getComputedStyle(canvas).position === 'fixed';
@@ -160,7 +161,7 @@ export default function Plate({ posts, children, footer }: Props) {
       // Once the page has changed, its boxes may be gone. The canvas has to stay on the new page then.
       if (!seen.length || !boxes[active].isConnected) return;
       const most = Math.max(...seen), wide = pageWide();
-      const next = most > seen[active] ? seen.indexOf(most) : active, away = wide && most < ENOUGH;
+      const next = most > seen[active] ? seen.indexOf(most) : active, away = wide && most < enough(scenes[next].figure);
       // Any other canvas is as large as its drawing, so it goes along.
       if (!wide && canvas.parentElement !== boxes[next]) boxes[next].append(canvas);
       if (next === active && away === aside) return;
@@ -172,19 +173,19 @@ export default function Plate({ posts, children, footer }: Props) {
     const sight = new IntersectionObserver(entries => {
       for (const { target, intersectionRatio } of entries) seen[boxes.indexOf(target as HTMLDivElement)] = intersectionRatio;
       settle();
-    }, { threshold: [0, 0.2, ENOUGH, 0.6, 0.8, 1] });
+    }, { threshold: [0, 0.2, 0.4, 0.6, 0.7, 0.8, 1] });
     boxes.forEach(box => sight.observe(box));
     const size = new ResizeObserver(settle); // margins come and go with the size of the window
     size.observe(canvas);
 
     const still = matchMedia(STILL);
-    // On the projects page, pointing at a project (or tabbing to it) holds its solid up. On the experience page, pointing
+    // On the projects page, pointing at a project (or tabbing to it) holds its shape up. On the experience page, pointing
     // at an entry lights up its trunk.
     const point = (e: Event) => {
       const numberOf = (name: string) => Number((e.target as Element).closest?.(`[${name}]`)?.getAttribute(name) ?? -1);
-      const project = numberOf('data-solid');
+      const project = numberOf('data-shape');
       hold(project);
-      if (project >= 0) solid = project;
+      if (project >= 0) shape = project;
       const changed = pointAt(numberOf('data-entry'));
       // Without motion, a drawing only changes when it's asked to.
       if (!aside && (project >= 0 || (changed && still.matches))) draw();
@@ -221,6 +222,7 @@ export default function Plate({ posts, children, footer }: Props) {
       size.disconnect();
       document.removeEventListener('pointerover', point);
       document.removeEventListener('focusin', point);
+      hold(-1); // after a tap nothing else says that you no longer point at it
     };
   }, [running, scenes, margin]);
 
@@ -245,7 +247,7 @@ export default function Plate({ posts, children, footer }: Props) {
       </div>
       <figcaption key={figure}>
         <span><strong>{CAPTIONS[figure].title}.</strong> {CAPTIONS[figure].text}</span>
-        <span className="plate-note">{notes[figure]}</span>
+        {!last && <span className="plate-note">{notes[figure]}</span>}
       </figcaption>
     </figure>
   ));
