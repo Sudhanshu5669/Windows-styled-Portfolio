@@ -1,6 +1,8 @@
 import Link from 'next/link';
 import { profile } from '@/src/config/profile';
 import { siteUrl } from '@/src/config/site';
+import Days from '@/src/github/Days';
+import { lastYear } from '@/src/github/lastYear';
 import { allArticles } from '@/src/projects/articles';
 import JsonLd from '@/src/site/JsonLd';
 import { pageMeta } from '@/src/site/meta';
@@ -19,8 +21,8 @@ const person = {
   sameAs: [profile.links.github, profile.links.linkedin, profile.links.leetcode],
 };
 
-export default function AboutPage() {
-  const [first, ...rest] = profile.about;
+export default async function AboutPage() {
+  const [first, ...rest] = profile.about, year = await lastYear();
   return (
     <>
       <div className="intro">
@@ -71,6 +73,16 @@ export default function AboutPage() {
             <p>{typeset(section.body)}</p>
           </section>
         ))}
+
+        {year && (
+          <section className="section">
+            <h2 className="mb-3">A year on GitHub</h2>
+            <Days {...year} />
+            <p className="mt-4 text-soft">
+              Every dot is a day, and the larger it is, the more I did. <a href={profile.links.github} className="link">See it on GitHub</a>
+            </p>
+          </section>
+        )}
       </div>
 
       <JsonLd data={person} />

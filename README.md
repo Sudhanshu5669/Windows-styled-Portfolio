@@ -50,6 +50,12 @@ The page "Behind the code…" is the list `stories` in `profile.ts`. A story has
 
 For a piece of `music`, put the MP3 in `public/music`, and add its title, who it's by, the year and the name of the file. That's all, and Winamp on the old desktop plays it too. How long it takes, and the dots that show how loud it is, are read from the file while the site is being built (`src/music/mp3.ts`).
 
+### The year on GitHub
+
+The page about me ends with a year on GitHub, for the `githubUsername` in `profile.ts`. There's nothing to do for it, and it needs no key, because it's the calendar that everybody can see on the profile. When somebody visits and it's more than an hour old, it's read again for the next one. If GitHub doesn't answer, the last one stays.
+
+If it stops changing for good, GitHub has probably built its page in another way. Then `src/github/read.ts` has to learn that.
+
 ### Adding a project
 
 1. Add it to `projects` in `profile.ts`. They are listed in that order, in one group for every company they were built `for`, and one for the rest. The first three are also on the front page.
