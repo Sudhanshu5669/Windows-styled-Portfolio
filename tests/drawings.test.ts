@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { figureFor, type FigureName } from '../src/plate/figures';
+import { fetchFigure, figureFor, type FigureName } from '../src/plate/figures';
 import { DIAMONDS, LOOPS, loops, PITCH, rig, RIVER } from '../src/plate/figures/krishna/dance';
 import { WATER } from '../src/plate/figures/krishna/parts';
 import { ACTS } from '../src/plate/figures/monitor/acts';
@@ -8,10 +8,12 @@ import { LONG } from '../src/plate/rig';
 import { MAX_PARTS } from '../src/plate/shaders';
 import { FULL_SIZE, outwards, RANGE, Stipple, STRIDE } from '../src/plate/stipple';
 
+await fetchFigure('vishwaroop');
+
 // The browser can't tell you that a drawing used one dot too many: it just stays
 // blank. So every drawing is laid out here, at both of the sizes Plate.tsx asks for.
 const drawings: [FigureName, number][] = [
-  ['krishna', 0], ['ship', 0], ['banyan', 0], ['river', 0], ['abyss', 0], ['projects', 0], ['desk', 0],
+  ['krishna', 0], ['ship', 0], ['banyan', 0], ['river', 0], ['abyss', 0], ['projects', 0], ['desk', 0], ['vishwaroop', 0],
   ...SHAPES.map((_, i): [FigureName, number] => ['cave', i]),
   ...ACTS.map((_, i): [FigureName, number] => ['monitor', i]),
 ];

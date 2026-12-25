@@ -67,6 +67,7 @@ describe('/llms.txt', () => {
       ...profile.skills.flatMap(group => group.items),
       ...shownProjects.flatMap(project => [project.name, project.url ?? project.name]),
       ...allPosts().map(post => post.title),
+      ...profile.stories.flatMap(({ title, text = [], music = [] }) => [title, ...text, ...music.flatMap(track => [track.title, track.file])]),
     ];
     expect(expected.filter(item => !text.includes(item))).toEqual([]);
   });

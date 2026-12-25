@@ -46,6 +46,21 @@ export interface Education {
   trunk?: string;
 }
 
+export interface Track {
+  title: string;
+  by: string;
+  year: number;
+  /** An MP3 in public/music. How long and how loud it is gets read from that. */
+  file: string;
+}
+
+export interface Story {
+  title: string;
+  /** One for each paragraph. While there is none, the page says "Coming soon". */
+  text?: string[];
+  music?: Track[];
+}
+
 export const profile = {
   /** Bump this whenever you edit the file. Shown in /llms.txt. */
   lastUpdated: '2026-12-24',
@@ -111,6 +126,14 @@ export const profile = {
       note: "Built an AI agent that works out where a marketing agency should spend what's left of its clients' ad budgets. It digs through the reports, looks at the ads themselves, and code checks every plan it makes.",
     },
   ],
+
+  /** The page "Behind the code…". */
+  stories: [
+    {
+      title: 'SYNTHXX: You made music bro?',
+      music: [{ title: 'Reggaeton', by: 'SYNTHXX', year: 2023, file: 'synthxx-reggae.mp3' }],
+    },
+  ] as Story[],
 
   // The other trunks of the banyan. These are only on the tree, not on the page or in /llms.txt.
   trunks: [

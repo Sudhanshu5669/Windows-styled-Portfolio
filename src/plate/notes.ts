@@ -1,4 +1,4 @@
-import type { SceneName } from './figures';
+import { vishwaroopNote, type SceneName } from './figures';
 import { banyanNote } from './figures/banyan';
 import { nowShowing } from './figures/monitor';
 import { BEAT, PLANKS } from './figures/ship';
@@ -28,6 +28,8 @@ export function noteFor(figure: SceneName, time: number): string {
         : '';
     case 'river':
       return 'Keep watching. Things float past.';
+    case 'vishwaroop':
+      return vishwaroopNote();
     case 'abyss':
       return 'Press and hold if you’d rather it didn’t look.';
   }

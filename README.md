@@ -1,6 +1,6 @@
 # Portfolio
 
-My portfolio: four pages, two typefaces, and a drawing on every page made of 16,000 dots. The one that closes the front page is as wide as the window, and gets a few more. Somewhere in the blog there is also a complete Windows 95 desktop.
+My portfolio: five pages, two typefaces, and a drawing on every page made of 16,000 dots. The one that closes the front page is as wide as the window and gets a few more, and one of them is a film, with two million. Somewhere in the blog there is also a complete Windows 95 desktop.
 
 Built with Next.js, React, Tailwind CSS and plain WebGL2.
 
@@ -22,6 +22,7 @@ npm run check    # lint, tests and a production build. Run it before pushing.
 | The resume | Replace `public/files/resume.pdf`, with a copy that has no phone number on it |
 | A blog post | `content/blog/` |
 | How a project works | `content/projects/`, and `src/projects/diagrams.ts` for its diagrams |
+| The stories on "Behind the code…", and the music | `stories` in `src/config/profile.ts`, and `public/music/` |
 
 Everything reads from `profile.ts`: the pages, the old desktop, `/llms.txt` and what search engines are told. Change it there and it changes everywhere.
 
@@ -41,7 +42,13 @@ draft: true
 The post, in Markdown.
 ```
 
-`figure` picks its drawing: `monitor`, `krishna`, `ship`, `banyan`, `cave`, `river` or `abyss`. Take out `draft: true` to publish it. If something is wrong with a file, the build stops and says what.
+`figure` picks its drawing: `monitor`, `krishna`, `ship`, `banyan`, `cave`, `river`, `vishwaroop` or `abyss`. Take out `draft: true` to publish it. If something is wrong with a file, the build stops and says what.
+
+### Telling a story, and adding music
+
+The page "Behind the code…" is the list `stories` in `profile.ts`. A story has a `title`, and its `text` is a list with one entry for every paragraph. Until it has any, the page says "Coming soon".
+
+For a piece of `music`, put the MP3 in `public/music`, and add its title, who it's by, the year and the name of the file. That's all. How long it takes, and the dots that show how loud it is, are read from the file while the site is being built (`src/music/mp3.ts`).
 
 ### Adding a project
 
@@ -76,6 +83,12 @@ The banyan grows out of `profile.ts`: add a job there and the tree gets another 
 
 The monitor plays one short act after another, from a line of code down to the switches it runs on. An act is a file in `figures/monitor/acts/`. It draws a few things on a screen of 180 by 135 dots (`screen.ts` has the pen), and `pose(t)` says where they are `t` seconds after the start. Its place in the list in `acts/index.ts` is its place in the show. What the acts say has to be true: the network really reads the digits, the path really is the shortest, and the tests check it. The name on the casing is in `casing.ts`.
 
+Vishnu's drawing is a film of 35 seconds, and then it starts again. Everybody in it is a sculpture, made in Blender, with light and shadow already worked out and dots all over it. `figures/vishwaroop/story.ts` says what happens when, `cast.ts` and `crowd.ts` who stands where, and `shots.ts` where the camera is. The 16,000 dots that all drawings share are what is behind everybody: the light around him, the stars, a galaxy, a black hole (`sky.ts`). What else there is in his mouth is in `scenes/`, with a file for each. A scene is first seen through a hole in the one before it, or turns that one into a picture on television. Or that one turns into it bit by bit, the way the black hole turns into the earth and the astronaut into somebody who makes music. To add one, write a file like these, and put it in the list in `scenes/index.ts`. The tests check that nothing jumps where two scenes meet or comes out of nowhere, that everybody in the picture is also in the files, and that the arms are as wide as any window.
+
+`src/plate/film/` can play any film like that. The drawing says on every frame where the camera is, and which sculpture is where (`shoot`). Every sculpture has a hull that nobody ever sees. It's drawn first, and hides the dots behind it. Then come the dots. The first few of them are spread evenly over all of the sculpture, and so are the first few hundred, so the graphics card only draws as many as it takes for the right shade of grey. If it can't keep up, it gets fewer and larger ones (`pace.ts`). The sculptures are in `public/vishwaroop`, and `reel.ts` says how they are packed. All of them together are 12 megabytes, or 7 on a phone, and they are only fetched while somebody watches. With reduced motion, or for somebody who wants to save data, a third of that has to do.
+
+The Blender scripts aren't in here, because they need a few gigabytes of other things. The people started out as MakeHuman bodies (CC0), and the continents come from Natural Earth (public domain).
+
 What stands in the margins is in `figures/desk/`, with a file for each thing: three agents, a book, a floppy disk, a neural network and a keyboard. What the agents talk about is at the top of `agents.ts`, how they are built is in `agent.ts`, what gets typed is in `keyboard.ts`, and the label of the disk is in `floppy.ts`. `index.ts` says where everything stands. Here too the tests check that nothing is made up: the network adds its three numbers, and every letter comes from the right key. It takes a wide screen to have margins at all, and blog posts keep theirs empty.
 
 On the projects page, the shapes of the projects stand there instead. They are in `figures/projects/`, made of the same kind of pieces:
@@ -99,6 +112,7 @@ The graphics card does the rest. `engine.ts` runs it, and `shaders.ts` has the s
 | Experience | A banyan, with a trunk for every entry | Pointing at a trunk or an entry, and pressing and holding |
 | Projects | Plato's cave, with the shape of a project in front of the fire | Pointing at a project |
 | Blogs | Heraclitus' river | Clicking what floats past |
+| Behind the code… | Vishnu, the way Arjun got to see him | Pressing and holding, if you're in a hurry |
 | 404 | Nietzsche's abyss | Moving the cursor |
 | Margins, while the drawing is out of sight | A few things from my desk, and three agents having a chat | Touching the agents |
 | Margins of the projects page | The shapes of all projects | Pointing at a project |
@@ -110,7 +124,9 @@ A figure's `camera` is for a box of its own, which is what phones and tablets ha
 
 A drawing can also be as wide as the window. All drawings share the same 16,000 dots (12,000 on a phone), and Kaliya needs more than that, so his drawing has `sides`: up to 48,000 dots of its own, sorted from the middle outwards. Only as many as the window has room for are drawn. Each part is laid out as if it were in the middle, and `aside` says how far it's then moved to the left or right. Otherwise the camera would stretch whatever is near the edges, like a wide-angle lens. Next to a title there is no room for the sides, so there they are left out.
 
-The drawing never holds up the text. It loads after the page has settled, and stops when it's out of sight or the tab is hidden. With reduced motion it is one still picture (the monitor still goes on when you press it), and without WebGL2 the page simply does without it.
+The drawing never holds up the text. It loads after the page has settled, and stops when it's out of sight or the tab is hidden. There is more to Vishnu than to any other drawing, so his code comes on its own, and the other pages don't wait for it (`fetchFigure` in `figures/index.ts`). With reduced motion it is one still picture (the monitor still goes on when you press it), and without WebGL2 the page simply does without it.
+
+Before a drawing can appear for the first time, the browser has to compile its shaders. On Windows that can take more than a second. Most browsers do it in the background, and the old drawing goes on until the next one is ready. Firefox has no background, and drawing anything meanwhile would make the whole page wait. So there the old drawing stands still for that long, and you can go on reading (`program.ts`). `place` is compiled twice, for this frame and the one before, so if you change it, leave out what the frame before doesn't need (`past` and `ONCE` in `shaders.ts`).
 
 The link previews in `public/og` are pictures of the drawings, 1200 by 630. If you add or change a drawing, make a new one.
 

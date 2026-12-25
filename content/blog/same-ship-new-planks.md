@@ -15,7 +15,7 @@ The last version was a Windows 95 desktop. It had draggable windows, a start men
 
 It also had a problem. To find out what I actually do, you had to work for it. Everything was behind a double-click, and a desktop from 1995 is not much fun on a phone.
 
-So this one starts from the other end. There are four pages, two typefaces, and nothing to open before you can read. A portfolio should tell you who I am first. It can be strange after that.
+So this one starts from the other end. There are five pages, two typefaces, and nothing to open before you can read. A portfolio should tell you who I am first. It can be strange after that.
 
 ## What I kept
 

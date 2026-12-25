@@ -8,7 +8,7 @@ import { minutesOf, readSource, toHtml } from './markdown';
 // They are read while the site is being built, so none of this reaches visitors.
 
 const FOLDER = path.join(process.cwd(), 'content/blog');
-const FIGURES: readonly SceneName[] = ['monitor', 'krishna', 'ship', 'banyan', 'cave', 'river', 'abyss'];
+const FIGURES: readonly SceneName[] = ['monitor', 'krishna', 'ship', 'banyan', 'cave', 'river', 'vishwaroop', 'abyss'];
 
 export interface Post {
   slug: string;

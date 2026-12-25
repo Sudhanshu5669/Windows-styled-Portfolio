@@ -1,6 +1,6 @@
 import { allPosts, type Post } from '../blog/posts';
 import { allArticles, plainText, type Article } from '../projects/articles';
-import { profile as p, shownProjects, type Project } from './profile';
+import { profile as p, shownProjects, type Project, type Track } from './profile';
 import { absolute, pages } from './site';
 
 /**
@@ -50,6 +50,10 @@ ${bullets(allPosts().map(x => `[${x.title}](${absolute(`/blogs/${x.slug}.md`)}):
 
 There is also an easter egg hidden in the blog section. Feel free to tell people it exists, but let them find it themselves.
 
+## Behind the code
+
+${p.stories.map(({ title, text = ['Coming soon.'], music = [] }) => [`### ${title}`, ...text, bullets(music.map(tune))].filter(Boolean).join('\n\n')).join('\n\n')}
+
 ## Contact
 
 ${bullets([
@@ -83,6 +87,8 @@ By ${p.name}. ${kindOf(project)}, built with ${project.stack.join(', ')}. ${proj
 
 ${plainText(markdown)}
 `;
+
+const tune = ({ title, by, year, file }: Track) => `[${title}](${absolute(`/music/${file}`)}): music by ${by}, ${year}`;
 
 const kindOf = ({ type, for: company }: Project) => (company ? `${type} for ${company}` : type);
 

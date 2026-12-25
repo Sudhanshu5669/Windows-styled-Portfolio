@@ -44,8 +44,10 @@ out vec4 v_vel;
 const vec3 LIGHT = vec3(-.46, .70, .54);
 vec4 live;
 bool past; // working out where the dot was a frame ago, rather than where it is
-float loose = 1.; // how easily the pointer moves the dot, which a figure can change
-float grip = 1.; // and how firmly the dot is held to its place. At 0 it stays where it is
+// What a figure can change about a dot:
+float loose = 1.; // how easily the pointer moves it
+float grip = 1.; // how firmly it is held to its place. At 0 it stays where it is
+bool jump = false; // goes straight to its place, however far that is, instead of flying there
 
 // One mark on the page. lit: 0 in shadow .. 1 in full light, or -1 for a line
 // that is equally strong in both themes. weight: 0 hides the mark.
@@ -71,17 +73,22 @@ float strength(Mark m) {
 }
 
 void main() {
+#ifdef ONCE
+  live = u_live;
+  Mark now = place(u_time), was = now;
+#else
   live = u_lived;
   past = true;
   Mark was = place(u_time - u_dt);
   live = u_live;
   past = false;
   Mark now = place(u_time);
+#endif
   vec3 off = a_pos.xyz - was.p, vel = a_vel.xyz;
   float grown = smoothstep(0., .5, u_grow - .3 - .26 * abs(now.p.x + aside().x)), ink = strength(now) * grown;
 
   // Reduced motion, or a dot that starts its loop again: go straight there.
-  if (u_snap > .5 || distance(now.p, was.p) > .3) {
+  if (u_snap > .5 || jump || distance(now.p, was.p) > .3) {
     v_pos = vec4(now.p, ink);
     v_vel = vec4(0., 0., 0., now.accent);
     return;
@@ -136,6 +143,8 @@ uniform vec4 u_text[${MAX_TEXT}]; // blocks of text: xy middle, zw half the size
 uniform float u_room; // how far from those the dots begin to shrink
 uniform bool u_hide;  // first pass: lay down invisible discs that hide what is behind a surface
 uniform float u_thin; // how far behind that surface they are
+uniform bool u_bleeds; // runs off the left and right of the canvas
+uniform bool u_backdrop; // behind everything there is
 ${ASIDE}
 flat out float v_radius;
 flat out float v_accent;
@@ -151,7 +160,7 @@ void main() {
   if (!u_hide) {
     // Dots shrink away towards the edge of the canvas, so no picture looks cropped. A wide one is meant to run off it.
     vec2 edge = smoothstep(vec2(0.), vec2(28.), (1. - abs(at)) * .5 * u_canvas.zw);
-    radius *= (u_wide ? 1. : edge.x) * edge.y;
+    radius *= (u_bleeds ? 1. : edge.x) * edge.y;
     // They do so around text too, the way an engraver leaves room for the title.
     vec2 px = (vec2(at.x, -at.y) * .5 + .5) * u_canvas.zw;
     for (int i = 0; i < ${MAX_TEXT}; i++) {
@@ -162,7 +171,7 @@ void main() {
   v_accent = a_vel.w;
   gl_PointSize = 2. * radius + 1.;
   // Linear depth. The hiding discs sit slightly behind the surface they stand for.
-  float depth = (w + (u_hide ? u_thin : 0.)) / (u_dist * 2.) - 1.;
+  float depth = u_backdrop ? .99999 : (w + (u_hide ? u_thin : 0.)) / (u_dist * 2.) - 1.;
   gl_Position = radius < (u_hide ? .01 : .12)
     ? vec4(2., 2., 2., 1.)
     : vec4(at * w, depth * w, w);

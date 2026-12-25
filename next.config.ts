@@ -1,6 +1,7 @@
 import type { NextConfig } from 'next';
+import { pages as menu } from './src/config/site';
 
-const pages = ['/', '/experience', '/projects', '/blogs'];
+const pages = menu.map(({ path }) => path);
 const post = '/blogs/:slug([^/.]+)', project = '/projects/:slug([^/.]+)';
 
 // AI agents often ask for Markdown and accept HTML as a second choice.
@@ -21,15 +22,18 @@ const nextConfig: NextConfig = {
     globalNotFound: true,
   },
 
-  // Every page tells agents about /llms.txt before they have read a byte of HTML.
-  headers: async () =>
-    [...pages, post, project].map(source => ({
+  headers: async () => [
+    // Every page tells agents about /llms.txt before they have read a byte of HTML.
+    ...[...pages, post, project].map(source => ({
       source,
       headers: [
         { key: 'Link', value: '</llms.txt>; rel="alternate"; type="text/plain", </llms.txt>; rel="llms-txt"' },
         { key: 'X-Llms-Txt', value: '/llms.txt' },
       ],
     })),
+    // The sculptures. What is in a file can only change together with its name, so nobody has to fetch one twice.
+    { source: '/vishwaroop/:file', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+  ],
 
   rewrites: async () => ({
     beforeFiles: [

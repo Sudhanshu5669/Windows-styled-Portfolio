@@ -1,3 +1,4 @@
+import type { Film } from './film';
 import type { Stipple } from './stipple';
 
 /** What the engine tells a figure on every frame. */
@@ -19,6 +20,10 @@ export interface Moment {
   scrolled: number;
   /** How high up you can see the drawing, in the same units as the pointer. What is above that is behind the menu. */
   top: number;
+  /** Where the box of the drawing ends, in those units too. Below it there may be words. */
+  bottom: number;
+  /** How many CSS pixels one of those units is. */
+  unit: number;
   /** Half the width of the canvas, and of the column of text in the middle of it. */
   half: number;
   column: number;
@@ -42,7 +47,8 @@ export interface Camera {
 export interface Figure {
   /**
    * GLSL that defines `Mark place(float t)`: where this dot is at time t.
-   * See shaders.ts for the inputs it can read.
+   * See shaders.ts for the inputs it can read. The engine also asks where the dot was a frame ago, so all of this is
+   * compiled twice. If `data` is all it reads, both answers are the same, and `#define ONCE` saves half of that.
    */
   glsl: string;
   /** Lay out every dot. Must use exactly `s.count` of them. */
@@ -77,6 +83,8 @@ export interface Figure {
   anchor?(time: number): Anchor;
   /** What a drawing that is as wide as the page has to its left and right. */
   sides?: Sides;
+  /** Sculptures and a camera. The dots that all drawings share are what is behind them then. */
+  film?: Film;
   /**
    * How far to the side each part of a wide drawing is, by the `order` of its dots. They are laid out as if they were in
    * the middle, and every part is seen from straight ahead. From one spot, the ones at the ends would look stretched.

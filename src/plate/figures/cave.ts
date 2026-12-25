@@ -126,7 +126,8 @@ Mark place(float t) {
     p.y = mix(p.y, p.y * .70 - .30, live.x);
     spot = p;
     flame = fire(t);
-    float dark = shadow(), r = a_rest.w, flicker = 1. + .05 * sin(t * 7.3) * sin(t * 4.1);
+    // Where the dot was a frame ago doesn't depend on the shadow, and working that out twice takes twice as long to compile.
+    float dark = past ? 0. : shadow(), r = a_rest.w, flicker = 1. + .05 * sin(t * 7.3) * sin(t * 4.1);
     // Paper: bare where lit, dotted towards the rim. Slate: lit where lit.
     float rim = smoothstep(.30, .80, r) * smoothstep(1., .82, r);
     float ink = mix(.07 + .40 * rim, .92, dark);

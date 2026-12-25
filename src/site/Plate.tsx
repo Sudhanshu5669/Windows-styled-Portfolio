@@ -68,6 +68,8 @@ export default function Plate({ posts, children, footer }: Props) {
   const stages = useRef<(HTMLDivElement | null)[]>([]);
   const afloat = useRef<HTMLAnchorElement>(null);
   const [running, setRunning] = useState<Running>();
+  /** The scenes of the page, as soon as all the code for their drawings is here. */
+  const [ready, setReady] = useState<readonly Scene[]>();
   const [notes, setNotes] = useState<Partial<Record<SceneName, string>>>({});
 
   // Start the engine.
@@ -137,10 +139,17 @@ export default function Plate({ posts, children, footer }: Props) {
     if (running && !running.canvas.isConnected) stages.current[0]!.append(running.canvas);
   }, [running, scenes]);
 
+  // Some drawings have code of their own, which the other pages don't have to wait for.
+  useEffect(() => {
+    let gone = false;
+    if (running) void Promise.all(scenes.map(({ figure }) => running.plate.fetchFigure(figure))).then(() => { if (!gone) setReady(scenes); });
+    return () => { gone = true; };
+  }, [running, scenes]);
+
   // Decide what to draw.
   useEffect(() => {
-    if (!running) return;
-    const { engine, canvas, plate: { hold, noteFor, pointAt } } = running;
+    if (!running || ready !== scenes) return;
+    const { engine, canvas, plate: { fetchFigure, hold, noteFor, pointAt } } = running;
     const boxes = scenes.map((_, i) => stages.current[i]!);
     /** How much of each drawing is on screen. Empty before the first look. */
     const seen: number[] = [];
@@ -178,6 +187,23 @@ export default function Plate({ posts, children, footer }: Props) {
     const size = new ResizeObserver(settle); // margins come and go with the size of the window
     size.observe(canvas);
 
+    // Have the other drawings ready before anyone asks for them, starting with what this page may need. Those that already
+    // are cost nothing. The rest take a moment each, and in a film that would show. So there, only what goes on in the
+    // background gets done, one after the other, and the rest once somebody points at a link to that page.
+    const film = scenes.some(scene => scene.film), figuresOf = (scenes: readonly Scene[]): FigureName[] => scenes.map(scene => scene.figure);
+    let gone = false;
+    const each = async (figures: readonly FigureName[], work: (figure: FigureName) => boolean) => {
+      for (const figure of figures) {
+        await fetchFigure(figure);
+        // Where there is no background, the drawing on show would stand still meanwhile. Better to do it once it's needed.
+        while (!gone && engine.parallel && work(figure)) await new Promise<void>(done => whenIdle(done));
+      }
+    };
+    const soon = setTimeout(async () => {
+      await each(pageWide() ? [...figuresOf(scenes), margin] : figuresOf(scenes), engine.prepare);
+      await each(figuresOf(Object.values(SCENES).flat()), film ? engine.compile : engine.prepare);
+    }, 2500);
+
     const still = matchMedia(STILL);
     // On the projects page, pointing at a project (or tabbing to it) holds its shape up. On the experience page, pointing
     // at an entry lights up its trunk.
@@ -189,6 +215,9 @@ export default function Plate({ posts, children, footer }: Props) {
       const changed = pointAt(numberOf('data-entry'));
       // Without motion, a drawing only changes when it's asked to.
       if (!aside && (project >= 0 || (changed && still.matches))) draw();
+      // A finger is already on its way to the next page, and shouldn't have to wait.
+      const link = (e as PointerEvent).pointerType !== 'touch' && (e.target as Element).closest?.('a');
+      if (link) void each(figuresOf(SCENES[link.pathname] ?? []), engine.prepare);
     };
     document.addEventListener('pointerover', point);
     document.addEventListener('focusin', point);
@@ -200,23 +229,9 @@ export default function Plate({ posts, children, footer }: Props) {
       setNotes(old => (old[figure] === note ? old : { ...old, [figure]: note }));
     }, 250);
 
-    // Have the other drawings ready before anyone asks for them, starting with what this page
-    // may need. Those that already are cost nothing.
-    const others = new Set<FigureName>([...scenes, ...Object.values(SCENES).flat()].map(scene => scene.figure));
-    if (pageWide()) others.add(margin);
-    let cancel = () => {};
-    const prepare = () => {
-      for (const other of others) {
-        if (!engine.prepare(other)) continue;
-        cancel = whenIdle(prepare);
-        return;
-      }
-    };
-    const soon = setTimeout(prepare, 2500);
-
     return () => {
+      gone = true;
       clearTimeout(soon);
-      cancel();
       clearInterval(ticking);
       sight.disconnect();
       size.disconnect();
@@ -224,7 +239,7 @@ export default function Plate({ posts, children, footer }: Props) {
       document.removeEventListener('focusin', point);
       hold(-1); // after a tap nothing else says that you no longer point at it
     };
-  }, [running, scenes, margin]);
+  }, [running, ready, scenes, margin]);
 
   // Pages slide in after a click, but not on the first load, where it would only
   // delay the text.

@@ -1,0 +1,186 @@
+{
+  "pair": {
+    "files": ["pair.1.9f80f6bc.bin","pair.2.9dddaad6.bin"],
+    "pieces": {
+      "vishnu": {"dots":160000,"dense":26791,"at":[-0.53254,-0.16838,-0.32819],"size":1.99526,"bits":11,"has":"tcfrl","points":10147,"triangles":18153,"back":0.012,"reach":0.00029},
+      "vishnu.head": {"dots":66000,"dense":111257,"at":[-0.17192,1.34084,-0.0996],"size":0.55948,"bits":10,"has":"tcfrad","points":6972,"triangles":12260,"back":0.012,"pivot":[0,1.4385,0.00019],"reach":0.03218},
+      "vishnu.discus": {"dots":12000,"dense":83859,"at":[-0.52375,1.57492,0.0073],"size":0.2834,"bits":9,"has":"tca","points":1076,"triangles":1500,"back":0.012,"pivot":[-0.38302,1.71466,0.03043]},
+      "arjun": {"dots":110000,"dense":22622,"at":[-0.32211,-0.0008,-0.70349],"size":1.53579,"bits":11,"has":"tcfrl","points":12718,"triangles":23245,"back":0.012}
+    }
+  },
+  "heads": {
+    "files": ["heads.1.8dd92007.bin","heads.2.470f2612.bin"],
+    "pieces": {
+      "man": {"dots":4390,"dense":936,"at":[-0.72223,-1.15,-0.47266],"size":1.87072,"bits":9,"has":"tcaqd","points":554,"triangles":1100,"back":0.045},
+      "lion": {"dots":4002,"dense":491,"at":[-0.9889,-1.15053,-0.65251],"size":1.98346,"bits":8,"has":"tcaqd","points":588,"triangles":1100,"back":0.045},
+      "woman": {"dots":4280,"dense":704,"at":[-0.67282,-1.15,-0.49438],"size":1.75782,"bits":8,"has":"tcaqd","points":548,"triangles":1100,"back":0.045},
+      "elephant": {"dots":5118,"dense":732,"at":[-1.10887,-1.15,-0.70799],"size":2.21814,"bits":9,"has":"tcaqd","points":560,"triangles":1100,"back":0.045},
+      "bride": {"dots":4432,"dense":512,"at":[-0.80328,-1.15,-0.55769],"size":1.83162,"bits":8,"has":"tcaqd","points":502,"triangles":1440,"back":0.045},
+      "tiger": {"dots":4669,"dense":1002,"at":[-0.66305,-1.15,-0.64961],"size":1.68395,"bits":9,"has":"tcaqd","points":572,"triangles":1100,"back":0.045},
+      "sage": {"dots":4325,"dense":520,"at":[-0.72469,-1.15,-0.49295],"size":2.13582,"bits":8,"has":"tcaqd","points":554,"triangles":1100,"back":0.045},
+      "peacock": {"dots":5003,"dense":440,"at":[-1.98807,-1.15,-0.45767],"size":3.97613,"bits":9,"has":"tcaqd","points":562,"triangles":1100,"back":0.045},
+      "curls": {"dots":3763,"dense":572,"at":[-0.77819,-1.15,-0.75945],"size":2.11722,"bits":8,"has":"tcaqd","points":568,"triangles":1100,"back":0.045},
+      "eagle": {"dots":4370,"dense":924,"at":[-0.51859,-1.15,-0.59998],"size":1.84342,"bits":9,"has":"tcaqd","points":564,"triangles":1100,"back":0.045},
+      "asura": {"dots":4508,"dense":671,"at":[-0.79354,-1.15,-0.60035],"size":2.00743,"bits":9,"has":"tcaqd","points":552,"triangles":1100,"back":0.045},
+      "horse": {"dots":4584,"dense":993,"at":[-0.43908,-1.15358,-0.75642],"size":1.94157,"bits":9,"has":"tcaqd","points":560,"triangles":1100,"back":0.045},
+      "king": {"dots":4503,"dense":702,"at":[-0.7915,-1.15,-0.57325],"size":2.14877,"bits":9,"has":"tcaqd","points":564,"triangles":1100,"back":0.045},
+      "cobra": {"dots":5693,"dense":1743,"at":[-0.76335,-1.14974,-0.44546],"size":1.56417,"bits":9,"has":"tcaqd","points":562,"triangles":1100,"back":0.045},
+      "shiva": {"dots":4369,"dense":536,"at":[-0.71533,-1.15,-0.49635],"size":2.16587,"bits":8,"has":"tcaqd","points":560,"triangles":1100,"back":0.045},
+      "wolf": {"dots":4316,"dense":801,"at":[-0.7145,-1.15,-0.67608],"size":1.87433,"bits":9,"has":"tcaqd","points":574,"triangles":1100,"back":0.045},
+      "hoplite": {"dots":4540,"dense":579,"at":[-0.78446,-1.15,-1.04297],"size":2.33131,"bits":9,"has":"tcaqd","points":550,"triangles":1100,"back":0.045},
+      "owl": {"dots":4269,"dense":896,"at":[-0.62427,-1.15,-0.58147],"size":1.82338,"bits":9,"has":"tcaqd","points":566,"triangles":1100,"back":0.045},
+      "pharaoh": {"dots":4690,"dense":688,"at":[-0.79192,-1.15,-0.56758],"size":1.87636,"bits":8,"has":"tcaqd","points":552,"triangles":1100,"back":0.045},
+      "bull": {"dots":4748,"dense":758,"at":[-0.83154,-1.15,-0.68235],"size":2.2021,"bits":9,"has":"tcaqd","points":544,"triangles":1100,"back":0.045},
+      "lagos": {"dots":4269,"dense":569,"at":[-0.77053,-1.15,-0.58041],"size":2.11276,"bits":8,"has":"tcaqd","points":552,"triangles":1100,"back":0.045},
+      "crocodile": {"dots":4641,"dense":764,"at":[-0.58476,-1.15,-0.64905],"size":1.8505,"bits":8,"has":"tcaqd","points":552,"triangles":1100,"back":0.045},
+      "headphones": {"dots":4479,"dense":859,"at":[-0.76306,-1.15045,-0.48189],"size":1.90856,"bits":9,"has":"tcaqd","points":602,"triangles":1100,"back":0.045},
+      "monkey": {"dots":4688,"dense":961,"at":[-0.56597,-1.15108,-0.57573],"size":2.23908,"bits":9,"has":"tcaqd","points":552,"triangles":1100,"back":0.045},
+      "grandma": {"dots":4385,"dense":780,"at":[-0.73102,-1.15,-0.54665],"size":1.92243,"bits":9,"has":"tcaqd","points":558,"triangles":1100,"back":0.045},
+      "rhino": {"dots":4968,"dense":863,"at":[-0.72874,-1.15547,-0.69327],"size":1.83085,"bits":9,"has":"tcaqd","points":562,"triangles":1100,"back":0.045},
+      "batter": {"dots":5076,"dense":933,"at":[-0.78828,-1.15,-0.56018],"size":1.80222,"bits":9,"has":"tcaqd","points":626,"triangles":1100,"back":0.045},
+      "dragon": {"dots":4469,"dense":667,"at":[-1.03536,-1.15,-0.59892],"size":2.2194,"bits":9,"has":"tcaqd","points":560,"triangles":1100,"back":0.045},
+      "astronaut": {"dots":4465,"dense":529,"at":[-0.81237,-1.15,-0.6925],"size":1.92461,"bits":8,"has":"tcaqd","points":552,"triangles":1100,"back":0.045},
+      "stag": {"dots":4967,"dense":1189,"at":[-1.12372,-1.15,-0.53569],"size":2.73739,"bits":9,"has":"tcaqd","points":532,"triangles":1100,"back":0.045},
+      "child": {"dots":4350,"dense":844,"at":[-0.63305,-1.15,-0.48657],"size":1.77737,"bits":8,"has":"tcaqd","points":548,"triangles":1100,"back":0.045},
+      "fish": {"dots":4923,"dense":1088,"at":[-0.84024,-1.15,-0.59538],"size":1.71024,"bits":9,"has":"tcaqd","points":580,"triangles":1100,"back":0.045},
+      "hijab": {"dots":4033,"dense":683,"at":[-0.71625,-1.15,-0.48851],"size":1.77014,"bits":8,"has":"tcaqd","points":422,"triangles":1100,"back":0.045},
+      "ram": {"dots":4529,"dense":660,"at":[-1.01001,-1.15169,-0.64621],"size":2.02163,"bits":9,"has":"tcaqd","points":568,"triangles":1100,"back":0.045},
+      "samurai": {"dots":4575,"dense":526,"at":[-0.80145,-1.15,-0.65074],"size":1.95072,"bits":8,"has":"tcaqd","points":562,"triangles":1100,"back":0.045},
+      "camel": {"dots":4865,"dense":1292,"at":[-0.4528,-1.15,-0.63946],"size":1.74328,"bits":9,"has":"tcaqd","points":564,"triangles":1100,"back":0.045},
+      "buddha": {"dots":4134,"dense":814,"at":[-0.74025,-1.15,-0.49728],"size":1.96901,"bits":9,"has":"tcaqd","points":550,"triangles":1100,"back":0.045},
+      "bear": {"dots":5226,"dense":1181,"at":[-0.57395,-1.15,-0.68428],"size":1.73941,"bits":9,"has":"tcaqd","points":548,"triangles":1100,"back":0.045},
+      "durga": {"dots":4366,"dense":501,"at":[-0.95246,-1.15,-0.54579],"size":2.39183,"bits":9,"has":"tcaqd","points":584,"triangles":1100,"back":0.045},
+      "turtle": {"dots":5087,"dense":1032,"at":[-0.85964,-1.15,-0.77604],"size":1.72307,"bits":9,"has":"tcaqd","points":556,"triangles":1100,"back":0.045},
+      "sikh": {"dots":4386,"dense":675,"at":[-0.78364,-1.15,-0.56504],"size":2.0119,"bits":9,"has":"tcaqd","points":544,"triangles":1100,"back":0.045},
+      "parrot": {"dots":5111,"dense":1554,"at":[-0.48117,-1.15,-0.55798],"size":1.68711,"bits":9,"has":"tcaqd","points":554,"triangles":1100,"back":0.045},
+      "punk": {"dots":4431,"dense":762,"at":[-0.76954,-1.15,-0.8427],"size":2.25221,"bits":9,"has":"tcaqd","points":648,"triangles":1100,"back":0.045},
+      "boar": {"dots":4786,"dense":862,"at":[-0.62286,-1.15,-0.66871],"size":1.88438,"bits":9,"has":"tcaqd","points":556,"triangles":1100,"back":0.045},
+      "emperor": {"dots":5611,"dense":468,"at":[-0.80755,-1.15,-0.70708],"size":1.884,"bits":8,"has":"tcaqd","points":838,"triangles":1100,"back":0.045},
+      "rabbit": {"dots":5070,"dense":1470,"at":[-0.56584,-1.15,-0.54681],"size":2.42679,"bits":9,"has":"tcaqd","points":528,"triangles":1100,"back":0.045},
+      "skull": {"dots":4159,"dense":1213,"at":[-0.65519,-1.15,-0.4852],"size":1.67861,"bits":9,"has":"tcaqd","points":548,"triangles":1100,"back":0.045},
+      "frog": {"dots":5032,"dense":1346,"at":[-0.61008,-1.15622,-0.63873],"size":1.53763,"bits":9,"has":"tcaqd","points":552,"triangles":1100,"back":0.045},
+      "robot": {"dots":4976,"dense":796,"at":[-0.72893,-1.15,-0.48606],"size":2.1882,"bits":9,"has":"tcaqd","points":572,"triangles":1100,"back":0.045}
+    }
+  },
+  "arms": {
+    "files": ["arms.1.8468240c.bin","arms.2.d5fa4ce1.bin"],
+    "pieces": {
+      "arm0": {"dots":4301,"dense":39197,"at":[-0.05554,-0.10714,-0.07474],"size":0.4369,"bits":9,"has":"tcaqd","points":356,"triangles":700,"back":0.012,"grip":[0.3597,0.2531,0.2081,0.3317,0.9295,-0.1612,-0.3544,-0.0356,-0.9344]},
+      "arm1": {"dots":4200,"dense":38600,"at":[-0.04764,-0.14874,-0.07602],"size":0.4664,"bits":9,"has":"tcaqd","points":354,"triangles":700,"back":0.012,"grip":[0.397,-0.019,0.2113,0.2664,0.9638,0.0084,-0.5725,0.1653,-0.8031]},
+      "arm2": {"dots":4246,"dense":38859,"at":[-0.05102,-0.1027,-0.07796],"size":0.61141,"bits":10,"has":"tcaqd","points":358,"triangles":700,"back":0.012,"grip":[0.1647,0.4665,0.086,0.8457,0.5174,0.1308,0.5242,-0.7595,-0.3851]},
+      "arm3": {"dots":4212,"dense":37502,"at":[-0.05472,-0.10639,-0.07511],"size":0.61281,"bits":10,"has":"tcaqd","points":356,"triangles":700,"back":0.012,"grip":[0.5335,0.1314,0.0451,0.0482,0.8599,0.5081,-0.9984,0.0268,0.0493]},
+      "arm4": {"dots":4265,"dense":39302,"at":[-0.04672,-0.1008,-0.07539],"size":0.63279,"bits":10,"has":"tcaqd","points":360,"triangles":700,"back":0.012,"grip":[0.0024,0.4871,0.0868,0.6798,0.7329,-0.0281,0.6508,-0.6204,-0.4377]},
+      "arm5": {"dots":4235,"dense":39538,"at":[-0.05368,-0.10589,-0.08443],"size":0.39395,"bits":9,"has":"tcaqd","points":357,"triangles":698,"back":0.012,"grip":[0.2743,0.2483,0.0857,0.9058,0.3577,0.2272,0.4229,-0.7968,-0.4316]},
+      "sword": {"dots":2072,"dense":10503,"at":[-0.09001,-0.15536,-0.0708],"size":1.02509,"bits":10,"has":"tcaqd","points":350,"triangles":700,"back":0.007},
+      "talwar": {"dots":2118,"dense":14033,"at":[-0.09088,-0.108,-0.04789],"size":0.9043,"bits":10,"has":"tcaqd","points":356,"triangles":700,"back":0.007},
+      "bow": {"dots":1959,"dense":9008,"at":[-0.02274,-0.7408,-0.02286],"size":1.48718,"bits":10,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "arrows": {"dots":1368,"dense":13392,"at":[-0.08721,-0.30496,-0.01118],"size":0.87026,"bits":9,"has":"tcaqd","points":372,"triangles":700,"back":0.007},
+      "spear": {"dots":1812,"dense":14764,"at":[-0.09806,-0.7,-0.02661],"size":1.89901,"bits":11,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "trident": {"dots":2079,"dense":11795,"at":[-0.19492,-0.516,-0.04763],"size":1.49784,"bits":10,"has":"tcaqd","points":354,"triangles":700,"back":0.007},
+      "axe": {"dots":1926,"dense":11846,"at":[-0.033,-0.152,-0.02842],"size":0.76413,"bits":9,"has":"tcaqd","points":354,"triangles":700,"back":0.007},
+      "mace": {"dots":1882,"dense":7388,"at":[-0.13739,-0.13618,-0.13495],"size":0.94646,"bits":9,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "thunderbolt": {"dots":1730,"dense":23240,"at":[-0.0528,-0.19844,-0.05275],"size":0.39805,"bits":9,"has":"tcaqd","points":368,"triangles":700,"back":0.007},
+      "noose": {"dots":1686,"dense":11679,"at":[-0.14564,-0.32347,-0.02984],"size":0.87045,"bits":9,"has":"tcaqd","points":350,"triangles":700,"back":0.007},
+      "goad": {"dots":1857,"dense":26215,"at":[-0.03282,-0.12856,-0.03328],"size":0.60671,"bits":9,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "katar": {"dots":1963,"dense":25203,"at":[-0.07152,-0.15432,-0.01838],"size":0.54345,"bits":9,"has":"tcaqd","points":350,"triangles":700,"back":0.007},
+      "shield": {"dots":1997,"dense":3917,"at":[-0.24873,-0.24974,-0.01392],"size":0.49927,"bits":8,"has":"tcaqd","points":318,"triangles":700,"back":0.007},
+      "flail": {"dots":1732,"dense":12076,"at":[-0.02418,-0.105,-0.1011],"size":0.66323,"bits":9,"has":"tcaqd","points":370,"triangles":700,"back":0.007},
+      "hammer": {"dots":1891,"dense":15527,"at":[-0.1968,-0.126,-0.04328],"size":0.612,"bits":9,"has":"tcaqd","points":354,"triangles":700,"back":0.007},
+      "plough": {"dots":2000,"dense":6812,"at":[-0.30802,-0.133,-0.0402],"size":1.09813,"bits":9,"has":"tcaqd","points":350,"triangles":700,"back":0.007},
+      "sickle": {"dots":2118,"dense":23804,"at":[-0.13623,-0.099,-0.02655],"size":0.5593,"bits":9,"has":"tcaqd","points":356,"triangles":700,"back":0.007},
+      "kris": {"dots":2085,"dense":38359,"at":[-0.06567,-0.10442,-0.02249],"size":0.57648,"bits":10,"has":"tcaqd","points":354,"triangles":700,"back":0.007},
+      "bell": {"dots":1655,"dense":8183,"at":[-0.11636,-0.23829,-0.1149],"size":0.43829,"bits":8,"has":"tcaqd","points":360,"triangles":700,"back":0.007},
+      "drum": {"dots":1473,"dense":12920,"at":[-0.11998,-0.14563,-0.07989],"size":0.29093,"bits":8,"has":"tcaqd","points":360,"triangles":700,"back":0.007},
+      "fire": {"dots":1766,"dense":8709,"at":[-0.10557,0,-0.10696],"size":0.28342,"bits":8,"has":"tcaqd","points":356,"triangles":700,"back":0.007},
+      "whip": {"dots":1999,"dense":11747,"at":[-0.01786,-0.103,-0.14268],"size":0.92649,"bits":9,"has":"tcaqd","points":372,"triangles":700,"back":0.007},
+      "banner": {"dots":1941,"dense":4524,"at":[-0.02825,-0.358,-0.0355],"size":1.59848,"bits":10,"has":"tcaqd","points":438,"triangles":700,"back":0.007},
+      "halberd": {"dots":2094,"dense":10327,"at":[-0.15178,-0.614,-0.0297],"size":1.69805,"bits":10,"has":"tcaqd","points":354,"triangles":700,"back":0.007},
+      "crossbow": {"dots":1782,"dense":10275,"at":[-0.26116,-0.22155,-0.20387],"size":0.86847,"bits":9,"has":"tcaqd","points":406,"triangles":700,"back":0.007},
+      "boomerang": {"dots":2344,"dense":33698,"at":[-0.0252,-0.07701,-0.00725],"size":0.4347,"bits":9,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "khopesh": {"dots":2057,"dense":19273,"at":[-0.04332,-0.099,-0.02637],"size":0.73645,"bits":9,"has":"tcaqd","points":354,"triangles":700,"back":0.007},
+      "katana": {"dots":2053,"dense":23622,"at":[-0.05259,-0.181,-0.05233],"size":1.06529,"bits":10,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "nunchaku": {"dots":1328,"dense":27660,"at":[-0.01775,-0.102,-0.01783],"size":0.60217,"bits":9,"has":"tcaqd","points":356,"triangles":700,"back":0.007},
+      "slingshot": {"dots":1801,"dense":31599,"at":[-0.0962,-0.09201,-0.01972],"size":0.32122,"bits":9,"has":"tcaqd","points":374,"triangles":700,"back":0.007},
+      "torch": {"dots":1737,"dense":8255,"at":[-0.10658,-0.145,-0.10855],"size":0.81028,"bits":9,"has":"tcaqd","points":370,"triangles":700,"back":0.007},
+      "club": {"dots":1796,"dense":6609,"at":[-0.09931,-0.11945,-0.10105],"size":0.69105,"bits":9,"has":"tcaqd","points":360,"triangles":700,"back":0.007},
+      "quill": {"dots":1704,"dense":24114,"at":[-0.03171,-0.09699,-0.00902],"size":0.49731,"bits":9,"has":"tcaqd","points":262,"triangles":516,"back":0.007},
+      "scythe": {"dots":2097,"dense":6307,"at":[-0.17713,-0.64022,-0.02916],"size":1.59868,"bits":10,"has":"tcaqd","points":354,"triangles":700,"back":0.007},
+      "claws": {"dots":1870,"dense":94440,"at":[-0.0741,-0.03411,-0.00981],"size":0.14742,"bits":8,"has":"tcaqd","points":228,"triangles":448,"back":0.007},
+      "urumi": {"dots":2083,"dense":5897,"at":[-0.08775,-0.10592,-0.23964],"size":1.21925,"bits":9,"has":"tcaqd","points":592,"triangles":700,"back":0.007},
+      "kukri": {"dots":2027,"dense":26757,"at":[-0.03375,-0.10479,-0.02681],"size":0.52272,"bits":9,"has":"tcaqd","points":351,"triangles":698,"back":0.007},
+      "staff": {"dots":1651,"dense":9945,"at":[-0.09356,-0.668,-0.09686],"size":1.59495,"bits":10,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "morningstar": {"dots":1629,"dense":9958,"at":[-0.13401,-0.115,-0.13921],"size":0.62562,"bits":9,"has":"tcaqd","points":364,"triangles":700,"back":0.007},
+      "chakram": {"dots":1819,"dense":31777,"at":[-0.1746,-0.01316,-0.005],"size":0.34952,"bits":9,"has":"tcaqd","points":350,"triangles":700,"back":0.007},
+      "conch": {"dots":1858,"dense":14704,"at":[-0.07739,0,-0.07971],"size":0.27943,"bits":8,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "lotus": {"dots":1799,"dense":7775,"at":[-0.12027,-0.34912,-0.06657],"size":0.49717,"bits":8,"has":"tcaqd","points":366,"triangles":700,"back":0.007},
+      "discus": {"dots":1777,"dense":7755,"at":[-0.2053,-0.20038,-0.024],"size":0.41298,"bits":8,"has":"tcaqd","points":352,"triangles":700,"back":0.007},
+      "kaumodaki": {"dots":1706,"dense":3258,"at":[-0.17384,-0.13607,-0.17358],"size":0.94489,"bits":9,"has":"tcaqd","points":352,"triangles":700,"back":0.007}
+    }
+  },
+  "earth": {
+    "files": ["earth.1.4b3c1821.bin","earth.2.842b2e26.bin"],
+    "pieces": {
+      "earth": {"dots":109997,"dense":11601,"at":[-1,-0.99999,-0.99824],"size":1.99999,"bits":11,"has":"tcfrqd","whole":true,"points":4608,"triangles":9024,"back":0.004}
+    }
+  },
+  "valley": {
+    "files": ["valley.1.46413cae.bin","valley.2.9262fae7.bin"],
+    "pieces": {
+      "valley": {"dots":306250,"dense":3063,"at":[-8.00868,-0.16032,-26.0042],"size":25.12472,"bits":13,"has":"tcfrqd","whole":true,"points":34846,"triangles":30000,"back":0.03},
+      "rocket": {"dots":8000,"dense":232,"at":[2.20093,0.364,-24.94417],"size":7.94,"bits":10,"has":"tcfrqd","whole":true,"points":464,"triangles":900,"back":0.03,"pivot":[2.937,0,-24.489]}
+    }
+  },
+  "atelier": {
+    "files": ["atelier.1.2409251e.bin","atelier.2.ae8dabae.bin"],
+    "pieces": {
+      "atelier": {"dots":98810,"dense":14112,"at":[-3,-0.072,-3.27],"size":6,"bits":12,"has":"tcfrqd","whole":true,"points":12890,"triangles":12999,"back":0.012},
+      "atelier.painter": {"dots":12889,"dense":22619,"at":[-1.59732,0.55276,-0.99426],"size":1.10688,"bits":10,"has":"tcfrqd","whole":true,"points":1992,"triangles":2200,"back":0.012},
+      "atelier.potter": {"dots":6455,"dense":12683,"at":[0.97613,0.44718,-1.1585],"size":0.74356,"bits":9,"has":"tcfrqd","whole":true,"points":2002,"triangles":2200,"back":0.012},
+      "atelier.arm": {"dots":2409,"dense":20609,"at":[-1.11539,1.23692,-1.21],"size":0.79069,"bits":10,"has":"tcfrqd","whole":true,"points":586,"triangles":700,"back":0.012,"pivot":[-1.052,1.312,-0.495]},
+      "atelier.vase": {"dots":3000,"dense":8806,"at":[1.24224,0.61912,-0.70856],"size":0.30895,"bits":8,"has":"tcfraqd","whole":true,"points":253,"triangles":500,"back":0.012,"pivot":[1.35,0.62,-0.6]},
+      "atelier.dancer": {"dots":20000,"dense":3493,"at":[-0.48714,0,-2.01098],"size":1.70857,"bits":9,"has":"tcfraqd","whole":true,"points":1885,"triangles":2400,"back":0.012,"pivot":[0.25,0,-1.8]}
+    }
+  },
+  "moon": {
+    "files": ["moon.1.9687aa5d.bin","moon.2.d7b84ce3.bin"],
+    "pieces": {
+      "moon": {"dots":143496,"dense":3484,"at":[-23.20935,-0.44644,-30.00688],"size":53.21231,"bits":14,"has":"tcfrqd","whole":true,"points":19991,"triangles":26000,"back":0.03},
+      "moon.astronaut": {"dots":30066,"dense":6133,"at":[-0.7429,0.00563,-0.3853],"size":1.78033,"bits":10,"has":"tcfraqd","whole":true,"points":2927,"triangles":3400,"back":0.015,"pivot":[0,0.00063,0]}
+    }
+  },
+  "desk": {
+    "files": ["desk.1.2160704e.bin","desk.2.36b4260c.bin"],
+    "pieces": {
+      "desk": {"dots":147978,"dense":25000,"at":[-1.18207,-0.072,-1.25],"size":2.38207,"bits":11,"has":"tcfrqd","whole":true,"points":17177,"triangles":14200,"back":0.008},
+      "desk.producer": {"dots":30114,"dense":39326,"at":[-0.36765,0,-0.63198],"size":1.03506,"bits":10,"has":"tcfraqd","whole":true,"points":1894,"triangles":2400,"back":0.008},
+      "desk.head": {"dots":9000,"dense":10931,"at":[-0.10771,0.92136,-0.38479],"size":0.32173,"bits":8,"has":"tcfraqd","whole":true,"points":667,"triangles":1200,"back":0.003,"pivot":[0.052,0.977,-0.204]},
+      "desk.record": {"dots":5000,"dense":21838,"at":[-1.00986,0.775,-0.72784],"size":0.3508,"bits":9,"has":"tcfraqd","whole":true,"points":256,"triangles":500,"back":0.003,"pivot":[-0.843,0.778,-0.568]},
+      "desk.cone": {"dots":2500,"dense":20594,"at":[-0.11979,-0.1198,-0.031],"size":0.23959,"bits":8,"has":"tcfraqd","whole":true,"points":154,"triangles":300,"back":0.003}
+    }
+  },
+  "stadium": {
+    "files": ["stadium.1.a28a594f.bin","stadium.2.2af5a053.bin"],
+    "pieces": {
+      "stadium": {"dots":322687,"dense":2631,"at":[-99.44794,-0.018,-85.62881],"size":155.95305,"bits":15,"has":"tcfrqd","whole":true,"points":40163,"triangles":24000,"back":0.06},
+      "stadium.keeper": {"dots":3996,"dense":2476,"at":[-11.62396,0.00833,-0.3321],"size":1.09802,"bits":9,"has":"tcfrqd","whole":true,"points":1986,"triangles":2200,"back":0.015},
+      "stadium.batter": {"dots":8309,"dense":6969,"at":[-9.27522,0.00917,-0.15906],"size":1.64051,"bits":10,"has":"tcfrqd","whole":true,"points":2067,"triangles":2400,"back":0.015},
+      "stadium.arms": {"dots":6000,"dense":4070,"at":[-8.97929,1.22112,-0.15442],"size":1.00851,"bits":9,"has":"tcfraqd","whole":true,"points":540,"triangles":900,"back":0.01,"pivot":[-8.8,0,0]},
+      "ball": {"dots":9000,"dense":1557,"at":[-0.49611,-0.4901,-0.49884],"size":0.99484,"bits":8,"has":"tcfraqd","whole":true,"points":244,"triangles":484,"back":0.01}
+    }
+  },
+  "parlour": {
+    "files": ["parlour.1.b005e184.bin","parlour.2.db2f8633.bin"],
+    "pieces": {
+      "parlour": {"dots":94099,"dense":15801,"at":[-2.5,-0.072,-2.94],"size":4.9985,"bits":12,"has":"tcfrqd","whole":true,"points":11907,"triangles":13000,"back":0.012},
+      "television": {"dots":13164,"dense":31360,"at":[-0.48958,0.47445,-0.045],"size":1.03508,"bits":10,"has":"tcfrqd","whole":true,"points":2289,"triangles":2600,"back":0.012},
+      "parlour.kid": {"dots":11888,"dense":43904,"at":[-1.43055,0.42329,-1.69433],"size":0.81961,"bits":10,"has":"tcfrqd","whole":true,"points":1428,"triangles":1798,"back":0.012},
+      "parlour.mum": {"dots":23662,"dense":43904,"at":[-0.59146,0.46549,-1.77647],"size":0.65412,"bits":10,"has":"tcfrqd","whole":true,"points":1533,"triangles":1800,"back":0.012},
+      "parlour.dad": {"dots":29405,"dense":43904,"at":[-0.07034,0.47178,-1.618],"size":0.81564,"bits":10,"has":"tcfrqd","whole":true,"points":1845,"triangles":1799,"back":0.012},
+      "parlour.gran": {"dots":21666,"dense":39343,"at":[0.80194,0.40674,-1.74421],"size":0.68326,"bits":10,"has":"tcfrqd","whole":true,"points":1579,"triangles":1800,"back":0.012},
+      "parlour.kid.head": {"dots":4522,"dense":45790,"at":[-1.17741,0.82645,-1.71809],"size":0.25654,"bits":9,"has":"tcfrqd","whole":true,"points":880,"triangles":1000,"back":0.012,"pivot":[-1.095,0.855,-1.626]},
+      "parlour.mum.head": {"dots":4729,"dense":46657,"at":[-0.3748,1.00632,-1.80989],"size":0.26836,"bits":9,"has":"tcfrqd","whole":true,"points":917,"triangles":1000,"back":0.012,"pivot":[-0.285,1.042,-1.655]},
+      "parlour.dad.head": {"dots":5859,"dense":52685,"at":[0.17365,1.01655,-1.56962],"size":0.28507,"bits":9,"has":"tcfrqd","whole":true,"points":921,"triangles":1000,"back":0.012,"pivot":[0.293,1.056,-1.496]},
+      "parlour.gran.head": {"dots":4497,"dense":33613,"at":[0.99525,0.98397,-1.60228],"size":0.27302,"bits":8,"has":"tcfrqd","whole":true,"points":951,"triangles":1000,"back":0.012,"pivot":[1.086,1.02,-1.456]}
+    }
+  }
+}

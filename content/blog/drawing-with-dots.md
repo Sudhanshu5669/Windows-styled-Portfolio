@@ -5,7 +5,7 @@ description: How the drawings on this site work, and why there is no 3D library 
 figure: cave
 ---
 
-Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only Kaliya, the serpent at the end of the front page, needs more. He is as wide as your window, so he brings up to 48,000 dots of his own.
+Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only two of them need more. Kaliya, the serpent at the end of the front page, is as wide as your window, so he brings up to 48,000 dots of his own. And one drawing is a film, but I'll get to that.
 
 There is no 3D library involved. It's plain WebGL2 and some shader code, because a portfolio shouldn't make your phone warm.
 
@@ -35,6 +35,18 @@ From then on the card does the work. For every frame it figures out where each d
 On the projects page something is held up to a fire, and its shadow moves across the wall of a cave. It could be a pen that fills in a form, or somebody talking to a computer. I never draw that shadow. Every dot on the wall looks back towards the fire and checks whether anything is in the way. If there is, the dot goes dark.
 
 I think Plato would have had something to say about it.
+
+## A film made of dots
+
+All of these are laid out by code, dot by dot. That stops being fun when Vishnu shows Arjun [who he really is](/behind-the-code), with every face and every arm there is. So in that one, everybody is a sculpture, made in Blender and lit there like on a film set.
+
+What your browser gets is not a video, though. It gets 134 sculptures with two million dots on them. Every dot knows how much light falls on it, and its place in a queue. The darker a place has to be, the more of the queue is let in. So the shading is made of dots all the way down, and it's worked out again for every frame, for paper or for a blackboard.
+
+Each sculpture also has a hull that you never see. It only hides the dots behind it.
+
+The other 16,000 have a part in it too. They are the light behind Vishnu, then the stars, and when you leave they fly on to the next page.
+
+At its busiest, this is ten times as much work as any other drawing here. If your graphics card can't keep up, it gets fewer dots, and larger ones.
 
 ## Staying out of the way
 

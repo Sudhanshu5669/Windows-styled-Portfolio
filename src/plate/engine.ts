@@ -6,13 +6,16 @@
 //
 // Per frame: one transform-feedback pass that moves the dots, then two draw
 // calls (invisible discs that hide what is behind a surface, then the dots).
-// A drawing that is as wide as the page does the same for the dots of its sides.
+// A drawing that is as wide as the page does the same for the dots of its sides, and one
+// with a film in it draws the sculptures of that in front (see film/index.ts).
 // It allocates next to nothing while it runs, and only runs while it can be seen.
 
 import type { Camera, Figure, Moment } from './figure';
 import { figureFor, type FigureName } from './figures';
+import { createProjector, type Film, type Print, type Projector } from './film';
+import { compiler, type Compiler, type Program } from './program';
 import { DRAW_FRAGMENT, DRAW_VERTEX, MAX_TEXT, moveShader, NO_FRAGMENT } from './shaders';
-import { outwards, STRIDE, Stipple } from './stipple';
+import { FULL_SIZE, outwards, STRIDE, Stipple } from './stipple';
 
 const STATE_BYTES = 32; // position + strength, velocity + accent
 const CAMERA_DISTANCE = 4.2;
@@ -25,6 +28,8 @@ const STILL_TIME = 21;
 const LOOK = 0.5;
 /** How far from text the dots begin to shrink, in CSS pixels. */
 const ROOM = 48;
+/** Seconds it takes the sculptures of a film to fall apart when somebody goes to another page. */
+const LEAVING = 0.45;
 /** Enough for a sharp picture on any laptop. Larger screens get a slightly softer one instead of a slower one. */
 const MAX_PIXELS = 8e6;
 
@@ -61,6 +66,10 @@ export interface Engine {
   show(name: FigureName, stage: HTMLElement, variant?: number): void;
   /** Gets another drawing ready, so that switching to it later costs nothing. Does a little at a time, and returns true while there is more to do. */
   prepare(name: FigureName): boolean;
+  /** Only does the part of that which goes on in the background, and returns true until it's finished. That can take seconds. */
+  compile(name: FigureName): boolean;
+  /** Whether there is a background. In Firefox there isn't, so there the drawing on show stands still for as long as that takes. */
+  readonly parallel: boolean;
   /** Tells the drawing that somebody clicked on it. */
   tap(): void;
   setPalette(palette: Palette): void;
@@ -68,12 +77,6 @@ export interface Engine {
   /** Seconds the drawing has been watched. */
   readonly time: number;
   destroy(): void;
-}
-
-interface Program {
-  handle: WebGLProgram;
-  at(name: string): WebGLUniformLocation | null;
-  ready(): boolean;
 }
 
 type Pair<T> = [T, T];
@@ -125,47 +128,12 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
   // --- GPU resources. Rebuilt from scratch if the browser drops the context. ---
 
-  let parallel: KHR_parallel_shader_compile | null;
+  let shaders: Compiler;
   let everyone: Crowd; // the dots that all drawings share
   let draw: Program;
   let programs = new Map<string, Program>();
   let loaded = new Map<string, Loaded>();
-
-  function compile(vertex: string, fragment: string, outputs?: string[]): Program {
-    const g = gl!;
-    const handle = g.createProgram();
-    for (const [type, source] of [[g.VERTEX_SHADER, vertex], [g.FRAGMENT_SHADER, fragment]] as const) {
-      const shader = g.createShader(type)!;
-      g.shaderSource(shader, source);
-      g.compileShader(shader);
-      g.attachShader(handle, shader);
-    }
-    if (outputs) g.transformFeedbackVaryings(handle, outputs, g.INTERLEAVED_ATTRIBS);
-    g.linkProgram(handle);
-
-    const locations = new Map<string, WebGLUniformLocation | null>();
-    let checked = false;
-    return {
-      handle,
-      at(name) {
-        let location = locations.get(name);
-        if (location === undefined) {
-          location = g.getUniformLocation(handle, name);
-          locations.set(name, location);
-        }
-        return location;
-      },
-      ready() {
-        if (checked) return true;
-        if (parallel && !g.getProgramParameter(handle, parallel.COMPLETION_STATUS_KHR)) return false;
-        if (!g.getProgramParameter(handle, g.LINK_STATUS) && !g.isContextLost()) {
-          const logs = (g.getAttachedShaders(handle) ?? []).map(s => g.getShaderInfoLog(s)).join('\n');
-          throw new Error(`Drawing shader failed: ${g.getProgramInfoLog(handle)}\n${logs}`);
-        }
-        return (checked = true);
-      },
-    };
-  }
+  let projector: { film: Film; plays: Projector } | null = null;
 
   function buffer(data: ArrayBufferView | ArrayBuffer | number, usage: number): WebGLBuffer {
     const b = gl!.createBuffer();
@@ -177,10 +145,10 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
   function setUp(): void {
     const g = gl!;
-    parallel = g.getExtension('KHR_parallel_shader_compile'); // a restored context has forgotten it
+    shaders = compiler(g);
     programs = new Map();
     loaded = new Map();
-    draw = compile(DRAW_VERTEX, DRAW_FRAGMENT);
+    draw = shaders.compile(DRAW_VERTEX, DRAW_FRAGMENT);
 
     // Dots start as invisible dust scattered over the whole canvas.
     const dust = new Float32Array(dots * 8);
@@ -244,17 +212,32 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     return { ...crowd, layout, dots: stipple.count };
   }
 
-  function load(name: FigureName, variant: number): Loaded {
+  /** Whoever plays this film. */
+  function screen(film: Film): Projector {
+    if (projector?.film !== film) {
+      projector?.plays.destroy();
+      const plays = createProjector(gl!, shaders, film, { half: dots < FULL_SIZE, onLoad: () => { if (still) later(); } });
+      projector = { film, plays };
+    }
+    return projector.plays;
+  }
+
+  /** Moves the dots of this drawing. */
+  function programFor({ glsl }: Figure): Program {
+    let move = programs.get(glsl);
+    if (!move) programs.set(glsl, move = shaders.compile(moveShader(glsl), NO_FRAGMENT, ['v_pos', 'v_vel']));
+    return move;
+  }
+
+  /** Nothing, if the browser is too busy to take any of it. */
+  function load(name: FigureName, variant: number): Loaded | null {
     const key = `${name}:${variant}`;
     const known = loaded.get(key);
     if (known) return known;
 
-    const figure = figureFor(name, variant);
-    let move = programs.get(figure.glsl);
-    if (!move) {
-      move = compile(moveShader(figure.glsl), NO_FRAGMENT, ['v_pos', 'v_vel']);
-      programs.set(figure.glsl, move);
-    }
+    const figure = figureFor(name, variant), move = programFor(figure);
+    if (shaders.busy()) return null;
+
     const stipple = new Stipple(dots, 7);
     figure.build(stipple);
     const groups = [seat(everyone, stipple)];
@@ -306,8 +289,11 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   let pressed = false;
   let leanX = 0, leanY = 0, touch = 0;
   const pointer = { x: 0, y: 0 };
+  /** What a film has to know to draw itself, and how long ago the last one was on. */
+  const print: Print = { width: 0, height: 0, ratio: 1, unit: 1, x: 0, y: 0, top: 0, bottom: 0, ink, accent, dark, text: clear, room, time: 0 };
+  let parted = Infinity;
   const moment: Moment = {
-    time: 0, dt: 0, since: 0, still: false, pointer: null, pressed: false, beside: false, scrolled: 0, top: 0, half: 0, column: 0, project,
+    time: 0, dt: 0, since: 0, still: false, pointer: null, pressed: false, beside: false, scrolled: 0, top: 0, bottom: 0, unit: 1, half: 0, column: 0, project,
   };
 
   function measure(): void {
@@ -407,8 +393,10 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     const g = gl!;
     let first = false;
     if (wanted) {
-      const next = load(wanted.name, wanted.variant);
-      if (next.move.ready() && draw.ready()) {
+      const next = load(wanted.name, wanted.variant), { film } = figureFor(wanted.name, wanted.variant);
+      // There is more to a film, and none of it has to wait until its dots can move.
+      if (film && !current?.figure.film) screen(film).load(still);
+      if (next?.move.ready() && draw.ready()) {
         // A new drawing lets the dots drift first. Something else held up in the same cave does not.
         if (next.move !== current?.move) since = 0;
         current = next;
@@ -453,17 +441,30 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     moment.beside = beside;
     moment.scrolled = scrollY / unit;
     moment.top = (page.top + view.y - options.menu) / unit;
+    moment.bottom = (page.top + view.y - box.bottom) / unit;
+    moment.unit = unit;
     moment.half = width / 2 / unit;
     moment.column = options.column.clientWidth / 2 / unit;
     const turn = current.figure.turn?.(moment) ?? current.variant;
-    if (turn !== current.variant) {
-      current = load(current.name, turn);
+    const other = turn !== current.variant && load(current.name, turn);
+    if (other) {
+      current = other;
       first = true;
     }
     const { figure } = current, { joints } = figure;
     remember(figure);
     figure.live?.(moment, live);
     if (first || still) remember(figure);
+    const plays = figure.film ? screen(figure.film) : null;
+    if (plays) {
+      plays.load(still);
+      plays.shoot(moment);
+      print.top = box.top - page.top - figure.film!.beyond[0] * box.height;
+      print.bottom = box.bottom - page.top + figure.film!.beyond[1] * box.height;
+      parted = 0;
+    } else {
+      parted += dt;
+    }
 
     const fade = still ? 1 : 1 - Math.exp(-dt * 6);
     for (let i = 0; i < 3; i++) {
@@ -528,15 +529,27 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.uniform3f(draw.at('u_accent'), accent[0], accent[1], accent[2]);
     g.uniform1i(draw.at('u_wide'), wide ? 1 : 0);
     if (wide) g.uniform1fv(draw.at('u_aside'), aside);
+    g.uniform1i(draw.at('u_bleeds'), wide || plays ? 1 : 0);
+    g.uniform1i(draw.at('u_backdrop'), plays ? 1 : 0);
 
-    g.uniform1i(draw.at('u_hide'), 1);
-    g.colorMask(false, false, false, false);
-    paint(groups);
+    // What is left of a film that has just ended falls apart. Without motion there is no such thing.
+    const reel = plays ?? (parted < LEAVING && !still ? projector?.plays : null);
+    if (reel) Object.assign(print, { width, height, ratio, unit, x: view.x, y: view.y, ink, accent, dark, room, time });
+    if (plays) {
+      if (plays.ready) plays.hide(print);
+      else if (still) later(); // no loop is running, so ask again
+      g.useProgram(draw.handle);
+    } else {
+      g.uniform1i(draw.at('u_hide'), 1);
+      g.colorMask(false, false, false, false);
+      paint(groups);
+      g.colorMask(true, true, true, true);
+    }
 
     g.uniform1i(draw.at('u_hide'), 0);
-    g.colorMask(true, true, true, true);
     g.depthMask(false);
     paint(groups);
+    if (reel?.ready) reel.paint(print, plays ? 0 : parted / LEAVING);
     g.bindVertexArray(null);
 
     if (figure.anchor && options.onAnchor) {
@@ -564,14 +577,18 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     const elapsed = stamp - last;
     if (elapsed >= MIN_FRAME_MS) {
       last = stamp;
-      frame(Math.min(elapsed, 34) / 1000);
-      keepUp(elapsed);
+      if (!shaders.busy()) {
+        // First, because a canvas of another size is empty.
+        keepUp(elapsed);
+        frame(Math.min(elapsed, 34) / 1000);
+      }
     }
     handle = requestAnimationFrame(tick);
   }
 
-  /** Struggling? Then draw fewer pixels rather than fewer frames. */
+  /** Struggling? Then draw fewer pixels rather than fewer frames. A film draws fewer dots. */
   function keepUp(elapsed: number): void {
+    if (current?.figure.film) return projector?.plays.keepUp(elapsed);
     if (elapsed >= 200) return;
     slow += elapsed;
     if (++counted < 50) return;
@@ -602,7 +619,9 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     if (pending || lost) return;
     pending = requestAnimationFrame(() => {
       pending = 0;
-      if (!handle) frame(0);
+      if (handle || lost) return;
+      if (shaders.busy()) later();
+      else frame(0);
     });
   }
 
@@ -636,6 +655,8 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   canvas.addEventListener('webglcontextlost', e => {
     e.preventDefault(); // tells the browser we can recover
     lost = true;
+    projector?.plays.destroy(); // nobody needs the files anymore that are still on their way to it
+    projector = null;
     update();
   }, { signal: listeners.signal });
   canvas.addEventListener('webglcontextrestored', () => {
@@ -655,6 +676,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
   return {
     get time() { return time; },
+    get parallel() { return shaders.parallel; },
     show(name, box, variant = 0) {
       if (box !== asked?.stage) {
         sight.disconnect();
@@ -662,6 +684,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
         onScreen = true; // until it reports back
       }
       asked = wanted = { name, variant, stage: box };
+      looked = -1; // the last drawing may stay on for a while, and the text is another one already
       update();
       if (!handle) later();
     },
@@ -673,6 +696,9 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
         return true;
       }
       return false;
+    },
+    compile(name) {
+      return !lost && !programFor(figureFor(name)).ready();
     },
     tap() {
       current?.figure.tap?.();
@@ -697,6 +723,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       if (pending) cancelAnimationFrame(pending);
       handle = pending = 0;
       lost = true;
+      projector?.plays.destroy();
       // Hands the GPU memory back now instead of whenever the canvas is collected.
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },

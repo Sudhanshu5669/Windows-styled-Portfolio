@@ -11,6 +11,8 @@ export interface Scene {
   shape?: number;
   /** True when it closes the page, after all the text, instead of standing next to the title. */
   last?: boolean;
+  /** True when the camera never stands still, so that even a short pause would show. */
+  film?: boolean;
 }
 
 /** The drawings on every page, from top to bottom. */
@@ -19,6 +21,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
   '/experience': [{ figure: 'banyan' }],
   '/projects': [{ figure: 'cave' }],
   '/blogs': [{ figure: 'river' }],
+  '/behind-the-code': [{ figure: 'vishwaroop', film: true }],
 };
 
 export const LOST: readonly Scene[] = [{ figure: 'abyss' }];
@@ -50,6 +53,10 @@ export const CAPTIONS: Record<SceneName, { title: string; text: string }> = {
   river: {
     title: 'Heraclitus’ river',
     text: 'You can’t step into the same river twice. It has moved on, and so have you.',
+  },
+  vishwaroop: {
+    title: 'Vishwaroop',
+    text: 'Arjun asked to see his real form. It was everything at once, us included, so he asked him to change back.',
   },
   abyss: {
     title: 'Nietzsche’s abyss',
