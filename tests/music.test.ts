@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { profile } from '../src/config/profile';
 import { inSteps, readMp3 } from '../src/music/mp3';
@@ -56,6 +57,11 @@ test.each(tracks.map(track => [track.title, track] as const))('%s is there, and 
   expect(loudness).toHaveLength(COLUMNS);
   expect(Math.max(...loudness)).toBe(1);
   expect(Math.min(...loudness)).toBeGreaterThanOrEqual(0);
+});
+
+// Everybody can listen to whatever is in that folder, even if no page mentions it.
+test('there is no other music on the site', () => {
+  expect(fs.readdirSync('public/music').sort()).toEqual([...new Set(tracks.map(({ file }) => file))].sort());
 });
 
 // A browser says the same.

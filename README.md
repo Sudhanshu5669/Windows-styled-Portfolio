@@ -48,7 +48,7 @@ The post, in Markdown.
 
 The page "Behind the code…" is the list `stories` in `profile.ts`. A story has a `title`, and its `text` is a list with one entry for every paragraph. Until it has any, the page says "Coming soon".
 
-For a piece of `music`, put the MP3 in `public/music`, and add its title, who it's by, the year and the name of the file. That's all. How long it takes, and the dots that show how loud it is, are read from the file while the site is being built (`src/music/mp3.ts`).
+For a piece of `music`, put the MP3 in `public/music`, and add its title, who it's by, the year and the name of the file. That's all, and Winamp on the old desktop plays it too. How long it takes, and the dots that show how loud it is, are read from the file while the site is being built (`src/music/mp3.ts`).
 
 ### Adding a project
 

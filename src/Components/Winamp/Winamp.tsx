@@ -3,17 +3,15 @@
 import React, { useState, useRef, useEffect } from 'react';
 import Draggable from 'react-draggable';
 import styled, { keyframes, css } from 'styled-components';
+import { profile } from '@/src/config/profile';
 
 // ==========================================
-// MOCK PLAYLIST DATA
-// (Just drop your actual mp3s in public/music/)
+// PLAYLIST
+// (The same music as on "Behind the code…", from src/config/profile.ts)
 // ==========================================
-const PLAYLIST = [
-  { id: 0, title: "Portfolio Mix - Windows 95", src: "/music/Windows-95-lofi.mp3",  duration: "3:42" },
-  { id: 1, title: "Midnight Code - Portfolio 95", src: "/music/grovey-95.mp3",      duration: "4:15" },
-  { id: 2, title: "Coffee Break - Morning Beats", src: "/music/bliss-lofi.mp3",     duration: "2:50" },
-  { id: 3, title: "Reggaeton - SYNTHXX",          src: "/music/synthxx-reggae.mp3", duration: "3:01" },
-];
+const PLAYLIST = profile.stories
+  .flatMap(({ music = [] }) => music)
+  .map(({ title, by, file }) => ({ title: `${title} - ${by}`, src: `/music/${file}` }));
 
 // ==========================================
 // STYLED COMPONENTS (Winamp Base Skin)
@@ -325,20 +323,18 @@ export default function Winamp({ onClose }: { onClose: () => void }) {
     setIsPlaying(false);
   };
 
-  const nextTrack = () => {
-    setCurrentTrack((prev) => (prev + 1) % PLAYLIST.length);
-    setIsPlaying(true);
-  };
-
-  const prevTrack = () => {
-    setCurrentTrack((prev) => (prev === 0 ? PLAYLIST.length - 1 : prev - 1));
-    setIsPlaying(true);
-  };
-
   const selectTrack = (index: number) => {
     setCurrentTrack(index);
     setIsPlaying(true);
+    // The one that is on already starts again. With a single track, that's also what "next" means.
+    if (index === currentTrack && audioRef.current) {
+      audioRef.current.currentTime = 0;
+      audioRef.current.play().catch(() => setIsPlaying(false));
+    }
   };
+
+  const nextTrack = () => selectTrack((currentTrack + 1) % PLAYLIST.length);
+  const prevTrack = () => selectTrack((currentTrack || PLAYLIST.length) - 1);
 
   // Carry on playing when the track changes
   useEffect(() => {
@@ -383,6 +379,7 @@ export default function Winamp({ onClose }: { onClose: () => void }) {
         <audio 
           ref={audioRef} 
           src={PLAYLIST[currentTrack].src} 
+          onLoadedMetadata={handleTimeUpdate}
           onTimeUpdate={handleTimeUpdate}
           onEnded={nextTrack}
         />
@@ -413,7 +410,7 @@ export default function Winamp({ onClose }: { onClose: () => void }) {
 
             <MarqueeContainer>
               {isPlaying ? (
-                <MarqueeText>{PLAYLIST[currentTrack].title} *** 192kbps Lofi Edition ***</MarqueeText>
+                <MarqueeText>{currentTrack + 1}. {PLAYLIST[currentTrack].title} ({formatTime(duration)}) ***</MarqueeText>
               ) : (
                 <div style={{ paddingLeft: '4px' }}>WINAMP // PAUSED</div>
               )}
@@ -421,7 +418,7 @@ export default function Winamp({ onClose }: { onClose: () => void }) {
 
             <TechInfo>
               <div style={{ display: 'flex', gap: '8px' }}>
-                <span>192 kbps</span>
+                <span>224 kbps</span>
                 <span>44 khz</span>
               </div>
               <span>STEREO</span>
@@ -469,12 +466,13 @@ export default function Winamp({ onClose }: { onClose: () => void }) {
             <PlaylistLCD>
               {PLAYLIST.map((track, index) => (
                 <PlaylistItem 
-                  key={track.id} 
+                  key={track.src} 
                   $isActive={currentTrack === index}
                   onDoubleClick={() => selectTrack(index)}
                 >
                   <span>{track.title}</span>
-                  <span>{track.duration}</span>
+                  {/* Like the real one, it only knows how long a track is once it has opened it. */}
+                  <span>{currentTrack === index && formatTime(duration)}</span>
                </PlaylistItem>
               ))}
             </PlaylistLCD>
