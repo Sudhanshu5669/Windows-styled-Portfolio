@@ -8,6 +8,7 @@ import { clamp, mix } from '../maths';
 import type { Compiler, Program } from '../program';
 import type { Vec3 } from '../stipple';
 import { Pace } from './pace';
+import { Queue } from './queue';
 import { CORNER, ROW, unpack, type Piece, type Reel, type Unpacked } from './reel';
 import { DOT_FRAGMENT, DOT_VERTEX, HULL_FRAGMENT, HULL_VERTEX, skyShader } from './shaders';
 import { Camera, Place, type Plane } from './space';
@@ -126,6 +127,8 @@ export interface Film {
   reels: readonly Reel[];
   /** So many of them are enough for a single picture, and for visitors who want to save data. */
   few: number;
+  /** In how many seconds one of them has to be here. Below 0 if that was a while ago. */
+  due(reel: number): number;
   /** What is behind all of them: dots that the shader places, the numbers it needs for that, and how many there are. */
   sky?: { glsl: string; data: Float32Array; dots: number };
   /** How far its picture goes beyond the box of the drawing, above and below it, in parts of the box's height. */
@@ -157,8 +160,8 @@ export interface Print {
 
 export interface Projector {
   /**
-   * Fetches the next file, unless one is on its way. It has to be asked again and again, so while nobody watches, nothing
-   * comes. A still picture needs fewer of them.
+   * Fetches the next file, unless one is on its way or all of them can wait. It has to be asked again and again, so while
+   * nobody watches, nothing comes. A still picture needs fewer of them.
    */
   load(still: boolean): void;
   /** Looks at what there is to see on this frame. */
@@ -204,8 +207,9 @@ export function createProjector(gl: WebGL2RenderingContext, { compile, busy }: C
   /** The dots of the sky need no buffers, only a number each. */
   const numbers = gl.createVertexArray();
   const here = new Map<string, Sculpture>(), takes = [new Take(), new Take()], leaving = new AbortController();
-  /** What isn't here yet: first one half of the dots of everything, and then the other half. */
-  const files = (options.half ? [0] : [0, 1]).flatMap(half => film.reels.map((reel, i) => ({ reel, half, extra: i >= film.few })));
+  const queue = new Queue(film.reels.length, options.half ? 1 : 2);
+  /** What a single picture needs, it needs right away. */
+  const few = (reel: number) => (reel < film.few ? 0 : Infinity);
   let fetching = false, failed = 0;
   const pace = new Pace();
   let used = 0, rested = 0, ready = false;
@@ -264,27 +268,28 @@ export function createProjector(gl: WebGL2RenderingContext, { compile, busy }: C
     rested = performance.now();
   }
 
-  async function fetchNext(few: boolean): Promise<void> {
-    const i = fetching ? -1 : files.findIndex(({ extra }) => !(few && extra));
-    if (i < 0) return;
+  async function fetchNext(due: Film['due']): Promise<void> {
+    const next = fetching ? undefined : queue.next(due);
+    if (!next) return;
     fetching = true;
-    const [next] = files.splice(i, 1), name = next.reel.files[next.half];
+    const reel = film.reels[next.reel], name = reel.files[next.half], asked = performance.now();
     try {
       const file = await fetch(`/vishwaroop/${name}`, { signal: leaving.signal });
       if (!file.ok || !file.body) throw new Error(`${name} is missing`);
       const bytes = new Uint8Array(await new Response(file.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
-      for (const piece of unpack(bytes, next.reel, next.half)) {
+      for (const piece of unpack(bytes, reel, next.half)) {
         if (busy() || performance.now() - rested > PATIENCE) await rest();
         if (leaving.signal.aborted || gl.isContextLost()) return;
         if (piece) arrive(piece);
       }
+      queue.took((performance.now() - asked) / 1000);
       fetching = false;
       options.onLoad();
     } catch (error) {
       if (leaving.signal.aborted) return;
       // At some point it's no use. There still is a sky, and the page is about the text anyway.
       if (++failed >= TRIES) return console.warn('Part of the drawing did not arrive.', error);
-      files.unshift(next);
+      queue.again(next);
       setTimeout(() => {
         fetching = false;
         options.onLoad();
@@ -325,7 +330,7 @@ export function createProjector(gl: WebGL2RenderingContext, { compile, busy }: C
 
   return {
     get ready() { return ready; },
-    load: still => void fetchNext(still || savesData()),
+    load: still => void fetchNext(still || savesData() ? few : film.due),
 
     shoot(m) {
       ready ||= [hull, dot, sky].every(program => program?.ready() ?? true);

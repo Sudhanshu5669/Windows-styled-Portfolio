@@ -4,6 +4,7 @@ import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Engine, Palette } from '../plate/engine';
 import type { FigureName, SceneName } from '../plate/figures';
+import { whenIdle } from './idle';
 import { CAPTIONS, LOST, marginOf, SCENES, type Scene } from './scenes';
 
 // The drawings on every page. They live in the shared layout, so they survive
@@ -18,15 +19,6 @@ const PHONE = '(max-width: 47.99rem)';
 const STILL = '(prefers-reduced-motion: reduce)';
 /** With less than this much of a drawing on screen, the dots go to the margins. In the cave there has to be room for a shape. */
 const enough = (figure: SceneName) => (figure === 'cave' ? 0.7 : 0.4);
-
-function whenIdle(run: () => void): () => void {
-  if (typeof requestIdleCallback === 'function') {
-    const id = requestIdleCallback(run, { timeout: 1500 });
-    return () => cancelIdleCallback(id);
-  }
-  const id = setTimeout(run, 200); // Safari
-  return () => clearTimeout(id);
-}
 
 /** The drawing uses the page's own colours, from site.css. */
 function palette(): Palette {

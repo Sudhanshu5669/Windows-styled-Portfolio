@@ -6,6 +6,7 @@ import reels from '../src/plate/figures/vishwaroop/reels.json';
 import type { Moment } from '../src/plate/figure';
 import { createProjector, Take, Thing, type Film } from '../src/plate/film';
 import { Pace } from '../src/plate/film/pace';
+import { Queue } from '../src/plate/film/queue';
 import { CORNER, ROW, unpack, type Reel, type Unpacked } from '../src/plate/film/reel';
 import { Camera, Place } from '../src/plate/film/space';
 import type { Vec3 } from '../src/plate/stipple';
@@ -89,6 +90,44 @@ function cells({ rows }: Unpacked, dots = rows.length / ROW): Map<number, number
   }
   return found;
 }
+
+describe('what is fetched next', () => {
+  /** Everything it gives you right now. */
+  function all(queue: Queue, due: (reel: number) => number): number[][] {
+    const parts = [];
+    for (let part; (part = queue.next(due)); ) parts.push([part.reel, part.half]);
+    return parts;
+  }
+
+  test('is the first half of everything, and then the rest of the dots', () => {
+    expect(all(new Queue(3, 2), () => 0)).toEqual([[0, 0], [1, 0], [2, 0], [0, 1], [1, 1], [2, 1]]);
+    // A phone does without those.
+    expect(all(new Queue(3, 1), () => 0)).toEqual([[0, 0], [1, 0], [2, 0]]);
+  });
+
+  test('is nothing at all while the film doesn’t need it yet', () => {
+    const queue = new Queue(3, 2), minutes = (gone: number) => (reel: number) => (reel - gone) * 60;
+    expect(all(queue, minutes(0))).toEqual([[0, 0], [0, 1]]);
+    expect(all(queue, minutes(0.5))).toEqual([]);
+    expect(all(queue, minutes(1))).toEqual([[1, 0], [1, 1]]);
+  });
+
+  test('comes earlier with a slow connection', () => {
+    const queue = new Queue(2, 1), due = () => 25;
+    queue.took(0.2);
+    expect(queue.next(due)).toBeUndefined();
+    queue.took(6);
+    // That it was fast once more says nothing about the next one.
+    queue.took(0.2);
+    expect(queue.next(due)).toEqual({ reel: 0, half: 0 });
+  });
+
+  test('is the same file again if it didn’t arrive', () => {
+    const queue = new Queue(2, 1), first = queue.next(() => 0)!;
+    queue.again(first);
+    expect(queue.next(() => 0)).toEqual(first);
+  });
+});
 
 describe('the pace', () => {
   /** Draws for a while. Every frame has as many dots as it wants, or as many as it may. */
@@ -184,7 +223,7 @@ test('a picture taken while the shaders get ready is not the last one', () => {
   let compiled = false;
   const met: boolean[] = [];
   const program = { handle: {}, at: () => null, ready: () => compiled }, gl = { createVertexArray: () => ({}) } as unknown as WebGL2RenderingContext;
-  const film: Film = { reels: [], few: 0, beyond: [0, 0], shoot: (_, has) => { met.push(has('somebody')); compiled = true; return 0; } };
+  const film: Film = { reels: [], few: 0, due: () => 0, beyond: [0, 0], shoot: (_, has) => { met.push(has('somebody')); compiled = true; return 0; } };
   const plays = createProjector(gl, { parallel: true, busy: () => false, compile: () => program }, film, { half: false, onLoad() {} });
   plays.shoot({} as Moment);
   expect(met).toEqual([false]);

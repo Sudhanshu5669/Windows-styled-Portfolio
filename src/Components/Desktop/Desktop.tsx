@@ -37,21 +37,12 @@ import violetDark from 'react95/dist/themes/violetDark';
 import water from 'react95/dist/themes/water';
 
 import AppIcon from '@/src/Components/AppIcon/AppIcon';
-import WindowFrame from '@/src/Components/WindowFrame/WindowFrame';
-import Projects from '@/src/Components/Projects/Projects';
 import Clock from '@/src/Components/Clock/Clock';
-import ClockApp from '@/src/Components/ClockApp/ClockApp';
-import Settings from '@/src/Components/Settings/Settings';
-import Contacts from '@/src/Components/Contacts/Contacts';
-import Minesweeper from '@/src/Components/Minesweeper/Minesweeper';
-import Terminal from '@/src/Components/Terminal/Terminal';
 
 // Import the Start Menu Component!
 import StartMenu from '@/src/Components/StartMenu/StartMenu';
-import Winamp from '@/src/Components/Winamp/Winamp';
-import LeetCode from '@/src/Components/Leetcode/Leetcode';
-import About from '@/src/Components/About/About';
 import FullscreenPrompt from '@/src/Components/FullScreenPrompt/FullScreenPrompt';
+import { whenIdle } from '@/src/site/idle';
 
 const GlobalStyles = createGlobalStyle`
   ${styleReset}
@@ -114,11 +105,17 @@ export default function DesktopApp() {
   const [isLeetOpen, setIsLeetOpen] = useState(false)
   const [isAboutOpen, setIsAboutOpen] = useState(false)
 
+  /** The code of the windows. The desktop doesn't need it to appear, so it comes a moment later. */
+  const [apps, setApps] = useState<typeof import('./windows')>();
+
   // System States
   const [isStartMenuOpen, setIsStartMenuOpen] = useState(false);
   const [isShutDown, setIsShutDown] = useState(false);
   
   const startMenuRef = useRef<HTMLDivElement>(null);
+
+  // Whatever is opened before this has arrived shows up as soon as it's there
+  useEffect(() => whenIdle(() => void import('./windows').then(setApps)), []);
 
   // Close Start Menu on outside click
   useEffect(() => {
@@ -210,8 +207,8 @@ export default function DesktopApp() {
       <FullscreenPrompt></FullscreenPrompt>
 
       {/* RENDER WINDOWS */}
-      {isResumeOpen && (
-        <WindowFrame title="resume.exe" pdfPath="/files/resume.pdf" onClose={closeResume}>
+      {apps && isResumeOpen && (
+        <apps.WindowFrame title="resume.exe" pdfPath="/files/resume.pdf" onClose={closeResume}>
           <iframe 
             title="Resume"
             src="/files/resume.pdf#toolbar=0" 
@@ -219,20 +216,20 @@ export default function DesktopApp() {
             height="100%" 
             style={{ border: 'none', height: '1000px' }} 
           />
-        </WindowFrame>
+        </apps.WindowFrame>
       )}
 
-      {isProjectsOpen && <Projects onClose={() => setIsProjectsOpen(false)} />}
-      {isClockOpen && <ClockApp onClose={() => setIsClockOpen(false)} />}
-      {isContactsOpen && <Contacts onClose={() => setIsContactsOpen(false)} />}
-      {isMineOpen && <Minesweeper onClose={toggleMine} />}
-      {isTerminalOpen && <Terminal onClose={toggleTerminal} />}
-      {isAmpOpen && <Winamp onClose={toggleAmp}></Winamp>}
-      {isLeetOpen && <LeetCode onClose={toggleLeet}></LeetCode>}
-      {isAboutOpen && <About onClose={toggleAbout}></About>}
+      {apps && isProjectsOpen && <apps.Projects onClose={() => setIsProjectsOpen(false)} />}
+      {apps && isClockOpen && <apps.ClockApp onClose={() => setIsClockOpen(false)} />}
+      {apps && isContactsOpen && <apps.Contacts onClose={() => setIsContactsOpen(false)} />}
+      {apps && isMineOpen && <apps.Minesweeper onClose={toggleMine} />}
+      {apps && isTerminalOpen && <apps.Terminal onClose={toggleTerminal} />}
+      {apps && isAmpOpen && <apps.Winamp onClose={toggleAmp}></apps.Winamp>}
+      {apps && isLeetOpen && <apps.LeetCode onClose={toggleLeet}></apps.LeetCode>}
+      {apps && isAboutOpen && <apps.About onClose={toggleAbout}></apps.About>}
       
-      {isSettingsOpen && (
-        <Settings
+      {apps && isSettingsOpen && (
+        <apps.Settings
           onClose={() => setIsSettingsOpen(false)}
           currentTheme={themeName}
           setTheme={setThemeName}

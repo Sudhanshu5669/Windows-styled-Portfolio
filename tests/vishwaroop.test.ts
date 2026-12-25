@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { readFileSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, test, vi } from 'vitest';
 import type { Moment } from '../src/plate/figure';
@@ -10,6 +10,7 @@ import { SONG } from '../src/plate/figures/vishwaroop/scenes/desk';
 import { sky } from '../src/plate/figures/vishwaroop/sky';
 import { at, begins, BEST, INSIDE, lasts } from '../src/plate/figures/vishwaroop/story';
 import { Take, Thing } from '../src/plate/film';
+import { Queue } from '../src/plate/film/queue';
 import { ROW, unpack } from '../src/plate/film/reel';
 import { Camera, Place } from '../src/plate/film/space';
 import { unit } from '../src/plate/maths';
@@ -109,6 +110,27 @@ describe('the story', () => {
     expect(seen).toContain('stadium');
   });
 
+  test('still has room for a scene that gets here in time', () => {
+    /** Every line of a round in which this scene arrives at that moment. */
+    const round = (scene: number, arrives: number) => {
+      const said: string[] = [], without: Has = name => !SCENES[scene].needs!.includes(name);
+      look(0, LAPTOP, without);
+      for (let t = 0; t < LONG && !(said.length > 1 && note() === said[0]); t += 0.05) {
+        film.shoot({ time: watched += 0.05, dt: 0.05, half: LAPTOP, bottom: -1.2, unit: 187 } as Moment, t < arrives ? without : everything, [takes[0].clear(), takes[1].clear()]);
+        if (note() !== said.at(-1)) said.push(note());
+      }
+      return said;
+    };
+    const lines = [...new Set(moments.map(t => at(t, ALL).note))], again = lines[0], valley = sceneOf('valley'), last = SCENES.length - 1;
+    // From the moment the one before it is on, the way out of that one leads somewhere else.
+    for (const scene of [valley, last]) {
+      expect(round(scene, starts(scene - 1) - 0.2)).toEqual([...lines, again]);
+      expect(round(scene, starts(scene - 1) + 0.2)).toEqual([...lines.filter(line => line !== SCENES[scene].note), again]);
+    }
+    // And whoever is on the way out doesn't turn around.
+    expect(round(last, starts(last) + 0.5)).toEqual([...lines.filter(line => line !== SCENES[last].note), again]);
+  });
+
   test('shows everybody at once to whoever only gets one picture', () => {
     const [{ things }] = look(0, LAPTOP, everything, { still: true });
     for (const name of ['vishnu', 'arjun', ...HEADS, ...WEAPONS]) expect(things).toContain(name);
@@ -186,6 +208,68 @@ describe.each([['a phone', 1.47], ['a laptop', LAPTOP], ['a very wide screen', 9
       // The dots of a hole leave room for the ball, and some of them pass in front of it. Stars would shine through.
       frames.forEach(({ hides }, i) => expect(hides).toBe(i >= gone));
     });
+  });
+});
+
+describe('the way over the wire', () => {
+  const sizes = film.reels.map(reel => reel.files.map(name => statSync(`public/vishwaroop/${name}`).size)), everythingThereIs = sizes.flat().reduce((sum, size) => sum + size, 0);
+
+  /** The first round for somebody with so many megabits a second: which scenes it has, how many bytes were there after a while, and how early every first half was. */
+  function visit(megabits: number, { halves = 2, pressed = false, after = 5 } = {}) {
+    const queue = new Queue(film.reels.length, halves), here = new Set<string>(), seen = new Set<string>(), early: number[] = [];
+    let bytes = 0, soon = 0, next: { reel: number; half: number; asked: number; here: number } | undefined;
+    look(0, LAPTOP, () => false);
+    for (let t = 0; t < 120 && !seen.has(at(LONG, ALL).note); t += 1 / 60) {
+      if (next && t >= next.here) {
+        const { reel, half, asked } = next;
+        queue.took(t - asked);
+        bytes += sizes[reel][half];
+        if (!half) early[reel] = film.due(reel);
+        Object.keys(film.reels[reel].pieces).forEach(name => here.add(name));
+        next = undefined;
+      }
+      const part = next ? undefined : queue.next(film.due);
+      if (part) next = { ...part, asked: t, here: t + 0.15 + sizes[part.reel][part.half] / (megabits * 125_000) };
+      film.shoot({ time: watched += 1 / 60, dt: 1 / 60, pressed, half: LAPTOP, bottom: -1.2, unit: 187 } as Moment, name => here.has(name), [takes[0].clear(), takes[1].clear()]);
+      seen.add(note());
+      if (t < after) soon = bytes;
+    }
+    return { scenes: SCENES.filter(scene => seen.has(scene.note)), soon, bytes, early };
+  }
+
+  test('needs a scene when the one before it begins, and everybody outside right away', () => {
+    film.reels.forEach(({ pieces: own }, reel) => {
+      const scene = SCENES.findIndex(({ needs = [] }) => needs.some(name => name in own)), needed = reel < film.few ? 0 : starts(scene - 1);
+      look(0);
+      expect(film.due(reel)).toBeCloseTo(needed, 6);
+      look(5);
+      expect(film.due(reel)).toBeCloseTo(needed - 5, 6);
+      look(5, LAPTOP, everything, { pressed: true });
+      expect(film.due(reel)).toBeCloseTo((needed - 5) / 3, 6);
+    });
+  });
+
+  test.each([200, 50, 20, 10, 5, 3])('has every scene in the first round with %i megabits a second', megabits => {
+    const { scenes, early } = visit(megabits);
+    expect(scenes).toEqual(SCENES);
+    // Two seconds are enough for a little trouble on the way. Whoever is outside is needed right away.
+    early.slice(film.few).forEach(seconds => expect(seconds).toBeGreaterThan(2));
+  });
+
+  test('has every scene even if somebody is in a hurry', () => {
+    expect(visit(20, { pressed: true }).scenes).toEqual(SCENES);
+  });
+
+  test('has most of the scenes on a phone with a very slow connection', () => {
+    expect(visit(1.6, { halves: 1 }).scenes.length).toBeGreaterThanOrEqual(6);
+  });
+
+  test('brings less than half of it to somebody who doesn’t stay', () => {
+    for (const megabits of [200, 50, 20]) expect(visit(megabits).soon).toBeLessThan(everythingThereIs / 2);
+  });
+
+  test('brings all of it to somebody who does', () => {
+    expect(visit(50).bytes).toBe(everythingThereIs);
   });
 });
 

@@ -8,16 +8,16 @@ import reels from './reels.json';
 import { ball, GALAXY, MIDDLE, REACH, SCENES, SHADOW, type Backdrop, type Scene, type Window } from './scenes';
 import { CLOSER, shots } from './shots';
 import { build, data, glsl, place, sky } from './sky';
-import { at, begins, BEST, lasts, type Now } from './story';
+import { at, begins, BEST, INSIDE, lasts, type Now } from './story';
 
 // Vishwaroop, the form that is everything. In the middle of a battlefield Arjun asks to see who Krishna really is, and gets
 // to see it: every face, every arm, and in his mouth the whole universe, with everybody in it. It's too much for him, so he
 // asks for the one with four arms again.
 
-let clock = 0;
+let clock = 0, speed = 1;
 /** When anybody has last seen it, how long it had been on by then, and when the two of them came. */
 let seen = 0, on = 0, came = Infinity;
-/** The scenes of this round. A scene whose sculptures are still on their way has to wait for the next one. */
+/** The scenes of this round. */
 let playing: readonly number[] = [];
 /** After this many seconds of something else, it starts again. */
 const FORGOTTEN = 8;
@@ -34,6 +34,17 @@ export const note = () => at(clock, playing).note;
 
 type Has = (name: string) => boolean;
 
+/**
+ * Which scenes there will be. The next one may already be in sight, so that's settled, and so is that we leave after the last
+ * one. Whatever comes later is in it if its sculptures get here in time, and otherwise it has to wait for the next round.
+ */
+function plan({ part, scene }: Now, has: Has): readonly number[] {
+  const settled = part === 'inside' ? playing.indexOf(scene) + 2 : part === 'rise' ? Infinity : part === 'fall' ? 1 : 0;
+  if (settled > playing.length) return playing;
+  const last = settled ? playing[settled - 1] : -1;
+  return [...playing.slice(0, settled), ...SCENES.flatMap(({ needs = [] }, i) => (i > last && needs.every(has) ? [i] : []))];
+}
+
 function advance({ time, dt, since, still, pressed }: Moment, has: Has): Now {
   // Every visit begins with the two of them, as soon as they are there.
   const again = since < on || time > seen + FORGOTTEN;
@@ -42,11 +53,11 @@ function advance({ time, dt, since, still, pressed }: Moment, has: Has): Now {
   if (again || came === Infinity) clock = 0;
   seen = time;
   on = since;
-  if (still) clock = BEST;
   // Whoever is in a hurry can press on it.
-  else clock += dt * (pressed ? 3 : 1);
+  speed = pressed ? 3 : 1;
+  clock = still ? BEST : clock + dt * speed;
   if (![HEADS, WEAPONS].every(names => has(names[names.length - 1]))) clock = Math.min(clock, PATIENT);
-  if (clock < begins('fall')) playing = SCENES.flatMap(({ needs = [] }, i) => (needs.every(has) ? [i] : []));
+  playing = plan(at(clock, playing), has);
   if (clock >= lasts(playing)) clock %= lasts(playing);
   return at(clock, playing);
 }
@@ -174,9 +185,16 @@ function becomes(next: Scene, t: number, m: Moment, backdrop: Backdrop, take: Ta
   return 2;
 }
 
+/** When each file has to be here: for everybody outside right away, and for a scene when the one before it begins. */
+const needed = Object.values(reels).map(({ pieces }) => {
+  const scene = SCENES.findIndex(({ needs = [] }) => needs.some(name => name in pieces));
+  return scene < 0 ? 0 : INSIDE + SCENES.slice(0, scene - 1).reduce((sum, { long }) => sum + long, 0);
+});
+
 const film: Film = {
   reels: Object.values(reels),
   few: 3,
+  due: reel => (needed[reel] - clock) / speed,
   sky: { glsl, data, dots: 110000 },
   beyond: [0.24, 0.02],
   shoot,
