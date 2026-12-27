@@ -1,10 +1,10 @@
 'use client';
 
-import { usePathname } from 'next/navigation';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { Engine, Palette } from '../plate/engine';
 import type { FigureName, SceneName } from '../plate/figures';
 import { whenIdle } from './idle';
+import { usePath } from './path';
 import { CAPTIONS, LOST, marginOf, SCENES, type Scene } from './scenes';
 
 // The drawings on every page. They live in the shared layout, so they survive
@@ -53,7 +53,7 @@ interface Props {
 }
 
 export default function Plate({ posts, children, footer }: Props) {
-  const path = usePathname();
+  const path = usePath();
   const scenes = SCENES[path] ?? posts[path] ?? LOST, margin = marginOf(path);
 
   /** The box of every drawing on the page. */

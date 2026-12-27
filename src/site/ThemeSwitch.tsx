@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useLayoutEffect } from 'react';
 import Icon from './Icon';
+import { setTheme } from './theme';
 
 /** Keeps the browser's own toolbar the same colour as the page. */
 function matchToolbar() {
@@ -22,6 +23,9 @@ function flip() {
 }
 
 export default function ThemeSwitch() {
+  // When the page isn't what React expects, it starts all over, and takes everything off <html> that it doesn't know about.
+  // Without a theme, site.css would think that there is no JavaScript, and hide the drawings until somebody reloads the page.
+  useLayoutEffect(setTheme, []);
   useEffect(matchToolbar, []); // the visitor may have chosen a theme last time
 
   return (

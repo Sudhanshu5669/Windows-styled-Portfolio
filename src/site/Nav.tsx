@@ -1,11 +1,11 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname } from 'next/navigation';
 import { pages } from '../config/site';
+import { usePath } from './path';
 
 export default function Nav() {
-  const path = usePathname();
+  const path = usePath();
   return (
     <nav aria-label="Main">
       {pages.map(page => {

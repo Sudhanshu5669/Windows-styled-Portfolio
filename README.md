@@ -56,6 +56,8 @@ The page about me ends with a year on GitHub, for the `githubUsername` in `profi
 
 If it stops changing for good, GitHub has probably built its page in another way. Then `src/github/read.ts` has to learn that.
 
+It makes the front page the only one that Vercel puts together again later, and Vercel calls it `/index` while it does that. So whatever has to know which page it's on asks `usePath` in `src/site/path.ts`, and never `usePathname`. Otherwise everything looks right on your computer and for the first hour after a push, and then the front page comes without its drawings.
+
 ### Adding a project
 
 1. Add it to `projects` in `profile.ts`. They are listed in that order, in one group for every company they were built `for`, and one for the rest. The first three are also on the front page.
