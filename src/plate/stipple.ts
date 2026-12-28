@@ -49,6 +49,17 @@ const place = (x: number, y: number) => Math.floor((x + 1.4) * 9) * 10 + y / RAN
 /** Another one, for the sides of a wide drawing: how far it is from the middle. */
 export const outwards = (x: number) => Math.abs(x);
 
+/** How many of these numbers are below another one. They have to be in order. */
+export function countBelow(numbers: ArrayLike<number>, limit: number): number {
+  let from = 0, to = numbers.length;
+  while (from < to) {
+    const middle = (from + to) >> 1;
+    if (numbers[middle] < limit) from = middle + 1;
+    else to = middle;
+  }
+  return from;
+}
+
 /** Seeded random numbers: every visitor gets the same drawing, and tests repeat. */
 export function seeded(seed: number): () => number {
   let s = seed >>> 0;
@@ -109,6 +120,21 @@ export class Stipple {
     v.setUint8(at + 13, uint8(o.tone ?? 0));
     v.setUint8(at + 14, uint8((o.hide ?? 0) / MAX_HIDE));
     v.setUint8(at + 15, o.order ?? 0);
+  }
+
+  /**
+   * Puts down all dots of another drawing once more, for something that there are many of. They get this `order` and `a`, and are
+   * sorted as if they were at `x`.
+   */
+  repeat(from: Stipple, order: number, a: number, x: number): void {
+    const dots = Math.min(from.used, this.left), start = this.used, v = this.view;
+    new Uint8Array(v.buffer).set(new Uint8Array(from.view.buffer, 0, dots * STRIDE), start * STRIDE);
+    for (let at = start * STRIDE; at < (start + dots) * STRIDE; at += STRIDE) {
+      v.setInt16(at + 6, int16(a), true);
+      v.setUint8(at + 15, order);
+    }
+    this.keys.fill(this.key(x + this.aside, 0), start, start + dots);
+    this.used += dots;
   }
 
   /**
@@ -179,6 +205,10 @@ export class Stipple {
     if (this.used !== count) {
       throw new Error(`Figure used ${this.used} of ${count} dots`);
     }
+    // A large drawing may have put them down in order already.
+    let last = 1;
+    while (last < count && keys[last - 1] <= keys[last]) last++;
+    if (last >= count) return view.buffer as ArrayBuffer;
     const order = new Uint32Array(count);
     for (let i = 0; i < count; i++) order[i] = i;
     order.sort((a, b) => keys[a] - keys[b]);
@@ -194,14 +224,16 @@ export class Stipple {
     return to.buffer;
   }
 
+  /** Which of the finished dots hide something. */
+  static hiding(marks: ArrayBuffer): Uint32Array {
+    const bytes = new Uint8Array(marks), found = new Uint32Array(bytes.length / STRIDE);
+    let hiding = 0;
+    for (let i = 0; i < found.length; i++) if (bytes[i * STRIDE + 14]) found[hiding++] = i;
+    return found.slice(0, hiding);
+  }
+
   /** How many of the finished dots come before this place. */
   before(key: number): number {
-    let from = 0, to = this.count;
-    while (from < to) {
-      const middle = (from + to) >> 1;
-      if (this.keys[middle] < key) from = middle + 1;
-      else to = middle;
-    }
-    return from;
+    return countBelow(this.keys, key);
   }
 }

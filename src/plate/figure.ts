@@ -48,7 +48,8 @@ export interface Figure {
   /**
    * GLSL that defines `Mark place(float t)`: where this dot is at time t.
    * See shaders.ts for the inputs it can read. The engine also asks where the dot was a frame ago, so all of this is
-   * compiled twice. If `data` is all it reads, both answers are the same, and `#define ONCE` saves half of that.
+   * compiled twice. `#define ONCE` saves half of that. It's for drawings where both answers are the same, because `data` is all
+   * they read, and for those that drag their dots along (`stiff` and `jump`).
    */
   glsl: string;
   /** Lay out every dot. Must use exactly `s.count` of them. */
@@ -67,6 +68,8 @@ export interface Figure {
   grain?: number;
   /** Something has to be this far behind a surface to be hidden by it. 0.045 unless it says otherwise. Thin things need less. */
   thin?: number;
+  /** How far away from us it ends. Nothing further back than that gets drawn. 16.8 unless it says otherwise. */
+  far?: number;
   /** More numbers for the shader, four at a time (read as `u_data`). The outline of a shadow, for example. */
   data?: Float32Array;
   /** The joints of a rig (see rig.ts). `live` moves the first half, and the engine keeps the frame before in the second. */

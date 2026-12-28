@@ -10,17 +10,19 @@ import { river } from './river';
 import { ship } from './ship';
 
 /** The drawings that belong to a page. */
-export type SceneName = 'monitor' | 'krishna' | 'ship' | 'banyan' | 'cave' | 'river' | 'vishwaroop' | 'abyss';
+export type SceneName = 'monitor' | 'krishna' | 'ship' | 'banyan' | 'cave' | 'river' | 'monkeys' | 'vishwaroop' | 'abyss';
 /** And what the dots make in the margins while no drawing is in sight. */
 export type MarginName = 'desk' | 'projects';
 export type FigureName = SceneName | MarginName;
 
-/** There is more to this drawing than to any other, and only one page has it. So its code comes on its own. */
+/** There is more to these two than to the other drawings, and each of them is only on one page. So their code comes on its own. */
 let vishwaroop: typeof import('./vishwaroop') | undefined;
+let monkeys: typeof import('./monkeys') | undefined;
 
 /** Fetches whatever a drawing still needs. Has to be done before anybody asks for it. */
 export async function fetchFigure(name: FigureName): Promise<void> {
   if (name === 'vishwaroop') vishwaroop ??= await import('./vishwaroop');
+  if (name === 'monkeys') monkeys ??= await import('./monkeys');
 }
 
 /** What the line under the drawing of Vishnu says right now. */
@@ -35,6 +37,7 @@ export function figureFor(name: FigureName, variant = 0): Figure {
     case 'banyan': return banyan;
     case 'cave': return cave(variant);
     case 'river': return river;
+    case 'monkeys': return monkeys!.monkeys;
     case 'vishwaroop': return vishwaroop!.vishwaroop();
     case 'abyss': return abyss;
     case 'desk': return desk;

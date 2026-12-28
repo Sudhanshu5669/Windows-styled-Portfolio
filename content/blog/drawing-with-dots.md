@@ -5,7 +5,7 @@ description: How the drawings on this site work, and why there is no 3D library 
 figure: cave
 ---
 
-Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only two of them need more. Kaliya, the serpent at the end of the front page, is as wide as your window, so he brings up to 48,000 dots of his own. And one drawing is a film, but I'll get to that.
+Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only three of them need more. Kaliya, the serpent at the end of the front page, is as wide as your window, so he brings up to 48,000 dots of his own. At the end of [the blog](/blogs) there are infinite monkeys, and it takes up to 316,000 to make them look like it. And one drawing is a film, but I'll get to that.
 
 There is no 3D library involved. It's plain WebGL2 and some shader code, because a portfolio shouldn't make your phone warm.
 
@@ -28,7 +28,7 @@ float size = mix(ink, chalk, dark);
 
 Each dot is 16 bytes: where it belongs, which way its surface faces, and what it's part of. That gets sent to the graphics card once.
 
-From then on the card does the work. For every frame it figures out where each dot should be, pulls the dot there with a small spring, and writes the answer back into its own memory. This is called transform feedback. JavaScript only sends a few numbers, like the time and where your cursor is. Krishna, Kaliya and the banyan need more than that, so for them it also sends a skeleton: where every joint is. For the monitor on the front page it's a list of everything on the screen. On my laptop that costs less than a third of a millisecond per frame, and drawing the result takes the graphics card a little over one.
+From then on the card does the work. For every frame it figures out where each dot should be, pulls the dot there with a small spring, and writes the answer back into its own memory. This is called transform feedback. JavaScript only sends a few numbers, like the time and where your cursor is. Krishna, Kaliya and the banyan need more than that, so for them it also sends a skeleton: where every joint is. For the monitor on the front page it's a list of everything on the screen. On my laptop that costs less than a third of a millisecond per frame, and drawing the result takes the graphics card a little over one. All those monkeys take it almost four.
 
 ## Nobody draws the shadow
 
@@ -46,7 +46,7 @@ Each sculpture also has a hull that you never see. It only hides the dots behind
 
 The other 16,000 have a part in it too. They are the light behind Vishnu, then the stars, and when you leave they fly on to the next page.
 
-At its busiest, this is ten times as much work as any other drawing here. If your graphics card can't keep up, it gets fewer dots, and larger ones.
+At its busiest, this is four times as much work as any other drawing here. If your graphics card can't keep up, it gets fewer dots, and larger ones.
 
 ## Staying out of the way
 

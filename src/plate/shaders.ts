@@ -48,6 +48,7 @@ bool past; // working out where the dot was a frame ago, rather than where it is
 float loose = 1.; // how easily the pointer moves it
 float grip = 1.; // how firmly it is held to its place. At 0 it stays where it is
 bool jump = false; // goes straight to its place, however far that is, instead of flying there
+float stiff = 0.; // how fast it is dragged to its place, on top of that. With ONCE, a dot on a spring stays behind what moves
 
 // One mark on the page. lit: 0 in shadow .. 1 in full light, or -1 for a line
 // that is equally strong in both themes. weight: 0 hides the mark.
@@ -59,6 +60,8 @@ float order() { return float(a_info.w); }
 vec3 rest() { return a_rest.xyz * ${f(RANGE)}; }
 mat2 turn(float a) { float c = cos(a), s = sin(a); return mat2(c, s, -s, c); }
 vec3 toEye(vec3 p) { return normalize(u_at + vec3(0., 0., u_dist) * u_cam - p); }
+// Where in the picture a place turns up.
+vec2 pictured(vec3 p) { vec3 v = u_cam * (p - u_at); return v.xy * u_dist / (u_dist - v.z) + aside(); }
 
 // Light on a surface, softened so shadows keep some dots in them.
 float shade(vec3 n) { return smoothstep(-.35, 1., dot(n, LIGHT)); }
@@ -85,7 +88,7 @@ void main() {
   Mark now = place(u_time);
 #endif
   vec3 off = a_pos.xyz - was.p, vel = a_vel.xyz;
-  float grown = smoothstep(0., .5, u_grow - .3 - .26 * abs(now.p.x + aside().x)), ink = strength(now) * grown;
+  float grown = smoothstep(0., .5, u_grow - .3 - .26 * abs(pictured(now.p).x)), ink = strength(now) * grown;
 
   // Reduced motion, or a dot that starts its loop again: go straight there.
   if (u_snap > .5 || jump || distance(now.p, was.p) > .3) {
@@ -102,14 +105,14 @@ void main() {
   force += (1. - settle) * 3.2 * vec3(sin(q.y * 2.3 + u_time), cos(q.x * 1.9 - u_time), sin((q.x + q.y) * 1.3));
 
   // The pointer parts the dots like a finger in sand.
-  vec3 view = u_cam * (a_pos.xyz - u_at);
-  vec2 away = view.xy * u_dist / (u_dist - view.z) + aside() - u_pointer.xy;
+  vec2 away = pictured(a_pos.xyz) - u_pointer.xy;
   float near = exp(-dot(away, away) / (u_pointer.z * u_pointer.z));
   force += transpose(u_cam) * vec3(away / (length(away) + 1e-3) * near * u_pointer.w * loose, 0.);
 
-  vel += force * u_dt;
-  off += vel * u_dt;
-  float follow = (1. - exp(-u_dt * 9.)) * grip;
+  float held = exp(-u_dt * stiff);
+  vel = (vel + force * u_dt) * held;
+  off = (off + vel * u_dt) * held;
+  float follow = (1. - exp(-u_dt * 9.) * held) * grip;
   // Strength follows slowly, but not after a jump. A dot that dives under water and starts again elsewhere would
   // stay invisible there for a moment, and the other way round.
   float shown = a_pos.w;
@@ -143,6 +146,7 @@ uniform vec4 u_text[${MAX_TEXT}]; // blocks of text: xy middle, zw half the size
 uniform float u_room; // how far from those the dots begin to shrink
 uniform bool u_hide;  // first pass: lay down invisible discs that hide what is behind a surface
 uniform float u_thin; // how far behind that surface they are
+uniform float u_far;  // how far away from us the drawing ends
 uniform bool u_bleeds; // runs off the left and right of the canvas
 uniform bool u_backdrop; // behind everything there is
 ${ASIDE}
@@ -171,7 +175,7 @@ void main() {
   v_accent = a_vel.w;
   gl_PointSize = 2. * radius + 1.;
   // Linear depth. The hiding discs sit slightly behind the surface they stand for.
-  float depth = u_backdrop ? .99999 : (w + (u_hide ? u_thin : 0.)) / (u_dist * 2.) - 1.;
+  float depth = u_backdrop ? .99999 : (w + (u_hide ? u_thin : 0.)) / u_far * 2. - 1.;
   gl_Position = radius < (u_hide ? .01 : .12)
     ? vec4(2., 2., 2., 1.)
     : vec4(at * w, depth * w, w);

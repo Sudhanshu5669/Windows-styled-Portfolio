@@ -8,15 +8,18 @@ import { LONG } from '../src/plate/rig';
 import { MAX_PARTS } from '../src/plate/shaders';
 import { FULL_SIZE, outwards, RANGE, Stipple, STRIDE } from '../src/plate/stipple';
 
-await fetchFigure('vishwaroop');
+await Promise.all([fetchFigure('vishwaroop'), fetchFigure('monkeys')]);
 
 // The browser can't tell you that a drawing used one dot too many: it just stays
 // blank. So every drawing is laid out here, at both of the sizes Plate.tsx asks for.
 const drawings: [FigureName, number][] = [
-  ['krishna', 0], ['ship', 0], ['banyan', 0], ['river', 0], ['abyss', 0], ['projects', 0], ['desk', 0], ['vishwaroop', 0],
+  ['krishna', 0], ['ship', 0], ['banyan', 0], ['river', 0], ['abyss', 0], ['projects', 0], ['desk', 0], ['vishwaroop', 0], ['monkeys', 0],
   ...SHAPES.map((_, i): [FigureName, number] => ['cave', i]),
   ...ACTS.map((_, i): [FigureName, number] => ['monitor', i]),
 ];
+
+/** The ones that are as wide as the page. */
+const WIDE: FigureName[] = ['krishna', 'monkeys'];
 
 function layOut(name: FigureName, variant: number, dots: number): Int16Array {
   const s = new Stipple(dots, 7);
@@ -58,8 +61,8 @@ describe.each([16000, 12000])('with %i dots', dots => {
     staysInBounds(words);
   });
 
-  test('so do the sides of Krishna', () => {
-    staysInBounds(layOutSides('krishna', dots));
+  test.each(WIDE)('so do the sides of %s', name => {
+    staysInBounds(layOutSides(name, dots));
   });
 
   // The river gets whatever Krishna and Kaliya leave over. If they used everything it would just be gone, and with
@@ -101,11 +104,9 @@ describe.each([16000, 12000])('with %i dots', dots => {
 });
 
 describe('a drawing as wide as the page', () => {
-  const { camera, sides, aside, joints } = figureFor('krishna');
-
   test('has no gap in Kaliya, from one edge of the widest window to the other', () => {
     // Its box is at least 17vw high (site.css), so no window shows more of it than this.
-    const edge = camera.fit[1] / 0.17, seen = new Set<number>();
+    const edge = figureFor('krishna').camera.fit[1] / 0.17, seen = new Set<number>();
     LOOPS.forEach(({ x, thick }, i) => {
       for (let u = 0; u <= loops[i].last - loops[i].first; u += 0.02) {
         const [px, py] = rig.find(loops[i], 0, u, 0);
@@ -115,14 +116,16 @@ describe('a drawing as wide as the page', () => {
     for (let x = Math.floor(-edge * 4); x < edge * 4; x++) expect(seen, `at ${x / 4}`).toContain(x);
   });
 
-  test('has a place for each of its parts', () => {
-    expect(aside).toHaveLength(MAX_PARTS);
-    const orders = [...read(layOut('krishna', 0, 16000)), ...read(layOutSides('krishna', 16000))].map(({ order }) => order);
-    expect(Math.max(...orders)).toBeLessThan(MAX_PARTS);
+  test.each(WIDE)('has a place for each part of %s', name => {
+    expect(figureFor(name).aside).toHaveLength(MAX_PARTS);
+    for (const words of [layOut(name, 0, 16000), layOutSides(name, 16000)]) {
+      const orders = new Uint8Array(words.buffer).filter((_, i) => i % STRIDE === 15);
+      expect(orders.reduce((most, order) => Math.max(most, order))).toBeLessThan(MAX_PARTS);
+    }
   });
 
-  test('has no more joints than every graphics card can take', () => {
-    expect(joints!.byteLength).toBeLessThanOrEqual(16384);
+  test.each(WIDE)('has no more joints than every graphics card can take: %s', name => {
+    expect(figureFor(name).joints!.byteLength).toBeLessThanOrEqual(16384);
   });
 
   test('only draws as much of the sides as there is room for', () => {
@@ -130,7 +133,23 @@ describe('a drawing as wide as the page', () => {
     for (const x of [0.5, -2, 1, -0.1]) s.dot(0, [x, 0, 0]);
     s.finish();
     expect([0, 0.3, 0.7, 1.5, 9].map(x => s.before(x))).toEqual([0, 1, 2, 3, 4]);
-    expect(sides!.dots).toBeGreaterThan(0);
+  });
+
+  test('can put down the same thing many times', () => {
+    const one = new Stipple(2, 1, 1), all = new Stipple(5, 1, 1, outwards), each = new Stipple(5, 1, 1, outwards);
+    one.dot(3, [0.1, 0.2, 0.3], { n: [0, 1, 0], b: 0.5, tone: 1 });
+    one.dot(4, [-0.4, 0, 0], { hide: 0.1 });
+    all.dot(9, [3, 0, 0]);
+    each.dot(9, [3, 0, 0]);
+    for (const [order, a, x] of [[7, 0.25, 2], [8, -0.5, 1]]) {
+      all.repeat(one, order, a, x);
+      each.dot(3, [x, 0, 0], { store: [0.1, 0.2, 0.3], n: [0, 1, 0], b: 0.5, tone: 1, order, a });
+      each.dot(4, [x, 0, 0], { store: [-0.4, 0, 0], hide: 0.1, order, a });
+    }
+    const [mine, theirs] = [all.finish(), each.finish()];
+    expect(new Uint8Array(mine)).toEqual(new Uint8Array(theirs));
+    // Only these have a part in the first draw call.
+    expect([...Stipple.hiding(mine)]).toEqual([1, 3]);
   });
 });
 

@@ -181,7 +181,8 @@ export default function Plate({ posts, children, footer }: Props) {
 
     // Have the other drawings ready before anyone asks for them, starting with what this page may need. Those that already
     // are cost nothing. The rest take a moment each, and in a film that would show. So there, only what goes on in the
-    // background gets done, one after the other, and the rest once somebody points at a link to that page.
+    // background gets done, one after the other, and the rest once somebody points at a link to that page. What closes a
+    // page can wait until somebody is on that page. Those are the largest ones, and there is time while they read.
     const film = scenes.some(scene => scene.film), figuresOf = (scenes: readonly Scene[]): FigureName[] => scenes.map(scene => scene.figure);
     let gone = false;
     const each = async (figures: readonly FigureName[], work: (figure: FigureName) => boolean) => {
@@ -193,7 +194,7 @@ export default function Plate({ posts, children, footer }: Props) {
     };
     const soon = setTimeout(async () => {
       await each(pageWide() ? [...figuresOf(scenes), margin] : figuresOf(scenes), engine.prepare);
-      await each(figuresOf(Object.values(SCENES).flat()), film ? engine.compile : engine.prepare);
+      await each(figuresOf(Object.values(SCENES).flat().filter(scene => !scene.last)), film ? engine.compile : engine.prepare);
     }, 2500);
 
     const still = matchMedia(STILL);

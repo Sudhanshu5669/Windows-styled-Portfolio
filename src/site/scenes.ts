@@ -20,7 +20,7 @@ export const SCENES: Record<string, readonly Scene[]> = {
   '/': [{ figure: 'monitor', boxed: true }, { figure: 'krishna', last: true }],
   '/experience': [{ figure: 'banyan' }],
   '/projects': [{ figure: 'cave' }],
-  '/blogs': [{ figure: 'river' }],
+  '/blogs': [{ figure: 'river' }, { figure: 'monkeys', last: true }],
   '/behind-the-code': [{ figure: 'vishwaroop', film: true }],
 };
 
@@ -53,6 +53,10 @@ export const CAPTIONS: Record<SceneName, { title: string; text: string }> = {
   river: {
     title: 'Heraclitus’ river',
     text: 'You can’t step into the same river twice. It has moved on, and so have you.',
+  },
+  monkeys: {
+    title: 'Infinite monkeys',
+    text: 'Give them infinite typewriters, and one of them types a word. Then a sentence. Then your favourite novel.',
   },
   vishwaroop: {
     title: 'Vishwaroop',

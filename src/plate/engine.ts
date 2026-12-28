@@ -15,7 +15,7 @@ import { figureFor, type FigureName } from './figures';
 import { createProjector, type Film, type Print, type Projector } from './film';
 import { compiler, type Compiler, type Program } from './program';
 import { DRAW_FRAGMENT, DRAW_VERTEX, MAX_TEXT, moveShader, NO_FRAGMENT } from './shaders';
-import { FULL_SIZE, outwards, STRIDE, Stipple } from './stipple';
+import { countBelow, FULL_SIZE, outwards, STRIDE, Stipple } from './stipple';
 
 const STATE_BYTES = 32; // position + strength, velocity + accent
 const CAMERA_DISTANCE = 4.2;
@@ -93,6 +93,8 @@ interface Group extends Crowd {
   layout: Pair<WebGLVertexArrayObject>;
   /** How many of them to draw. */
   dots: number;
+  /** Which of them hide something. The others have no part in the first of the two draw calls. */
+  hiding: Uint32Array;
 }
 
 interface Loaded {
@@ -158,7 +160,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       dust[i * 8 + 1] = (Math.random() - 0.5) * 2.4;
       dust[i * 8 + 2] = (Math.random() - 0.5) * 0.8;
     }
-    everyone = gather(dust);
+    everyone = gather(dots, dust);
     // For the joints of a rig. Uniform blocks look for their numbers in place 0 unless told otherwise.
     g.bindBufferBase(g.UNIFORM_BUFFER, 0, g.createBuffer());
 
@@ -169,9 +171,10 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.clearColor(0, 0, 0, 0);
   }
 
-  /** Makes dots out of dust: eight numbers for each, as in the shaders (a_pos and a_vel). */
-  function gather(dust: Float32Array): Crowd {
-    const g = gl!, seeds = Uint8Array.from({ length: dust.length / 2 }, () => Math.random() * 256);
+  /** Makes this many dots. `dust` has eight numbers for each, as in the shaders (a_pos and a_vel). Without it, all of them are zero. */
+  function gather(count: number, dust: Float32Array | number = count * STATE_BYTES): Crowd {
+    const g = gl!, seeds = new Uint8Array(count * 4), MOST = 65536; // the browser doesn't give out more random bytes at once
+    for (let i = 0; i < seeds.length; i += MOST) crypto.getRandomValues(seeds.subarray(i, i + MOST));
     const state: Crowd['state'] = [buffer(dust, g.DYNAMIC_COPY), buffer(dust, g.DYNAMIC_COPY)];
     const random = buffer(seeds, g.STATIC_DRAW);
     g.bindBuffer(g.ARRAY_BUFFER, null);
@@ -187,7 +190,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
 
   /** Tells dots where they belong. */
   function seat(crowd: Crowd, stipple: Stipple): Group {
-    const g = gl!, marks = buffer(stipple.finish(), g.STATIC_DRAW);
+    const g = gl!, finished = stipple.finish(), hiding = Stipple.hiding(finished), marks = buffer(finished, g.STATIC_DRAW), list = g.createBuffer();
     const layout = crowd.state.map(state => {
       const vao = g.createVertexArray();
       g.bindVertexArray(vao);
@@ -206,10 +209,12 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       g.bindBuffer(g.ARRAY_BUFFER, crowd.random);
       g.enableVertexAttribArray(5);
       g.vertexAttribPointer(5, 4, g.UNSIGNED_BYTE, true, 0, 0);
+      g.bindBuffer(g.ELEMENT_ARRAY_BUFFER, list);
       return vao;
     }) as Group['layout'];
+    g.bufferData(g.ELEMENT_ARRAY_BUFFER, hiding, g.STATIC_DRAW);
     g.bindVertexArray(null);
-    return { ...crowd, layout, dots: stipple.count };
+    return { ...crowd, layout, dots: stipple.count, hiding };
   }
 
   /** Whoever plays this film. */
@@ -229,28 +234,30 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     return move;
   }
 
-  /** Nothing, if the browser is too busy to take any of it. */
+  const isWhole = ({ figure, sides }: Loaded) => Boolean(sides) || !figure.sides;
+
+  /**
+   * Gets a drawing ready, one step every time somebody asks for it, so that no frame has to wait for all of it. Nothing until it
+   * has everything, or while the browser is too busy to take any of it.
+   */
   function load(name: FigureName, variant: number): Loaded | null {
     const key = `${name}:${variant}`;
-    const known = loaded.get(key);
-    if (known) return known;
+    let entry = loaded.get(key);
+    if (!entry) {
+      const figure = figureFor(name, variant), move = programFor(figure);
+      if (shaders.busy()) return null;
 
-    const figure = figureFor(name, variant), move = programFor(figure);
-    if (shaders.busy()) return null;
-
-    const stipple = new Stipple(dots, 7);
-    figure.build(stipple);
-    const groups = [seat(everyone, stipple)];
-    let sides: Stipple | undefined;
-    if (figure.sides) {
-      sides = new Stipple(Math.round(figure.sides.dots * stipple.scale), 7, stipple.scale, outwards);
-      figure.sides.build(sides);
-      groups.push(seat(gather(new Float32Array(sides.count * 8)), sides));
+      const stipple = new Stipple(dots, 7);
+      figure.build(stipple);
+      entry = { name, variant, figure, beside: { ...figure.camera, ...figure.beside }, move, groups: [seat(everyone, stipple)] };
+      loaded.set(key, entry);
+    } else if (!isWhole(entry)) {
+      const { sides } = entry.figure, scale = dots / FULL_SIZE;
+      entry.sides = new Stipple(Math.round(sides!.dots * scale), 7, scale, outwards);
+      sides!.build(entry.sides);
+      entry.groups.push(seat(gather(entry.sides.count), entry.sides));
     }
-
-    const entry = { name, variant, figure, beside: { ...figure.camera, ...figure.beside }, move, groups, sides };
-    loaded.set(key, entry);
-    return entry;
+    return isWhole(entry) ? entry : null;
   }
 
   // --- What is on show ---
@@ -376,10 +383,12 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     return { x: (m[0] * x + m[3] * y + m[6] * z) * zoom, y: (m[1] * x + m[4] * y + m[7] * z) * zoom, zoom };
   }
 
-  function paint(groups: Group[]): void {
-    for (const { layout, dots } of groups) {
+  /** The first draw call only goes through the dots that `hide` something. */
+  function paint(groups: Group[], hide = false): void {
+    for (const { layout, dots, hiding } of groups) {
       gl!.bindVertexArray(layout[now]);
-      gl!.drawArrays(gl!.POINTS, 0, dots);
+      if (hide) gl!.drawElements(gl!.POINTS, countBelow(hiding, dots), gl!.UNSIGNED_INT, 0);
+      else gl!.drawArrays(gl!.POINTS, 0, dots);
     }
   }
 
@@ -525,6 +534,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     g.uniform4fv(draw.at('u_text'), clear);
     g.uniform1f(draw.at('u_room'), room);
     g.uniform1f(draw.at('u_thin'), figure.thin ?? 0.045);
+    g.uniform1f(draw.at('u_far'), figure.far ?? CAMERA_DISTANCE * 4);
     g.uniform3f(draw.at('u_ink'), ink[0], ink[1], ink[2]);
     g.uniform3f(draw.at('u_accent'), accent[0], accent[1], accent[2]);
     g.uniform1i(draw.at('u_wide'), wide ? 1 : 0);
@@ -542,7 +552,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     } else {
       g.uniform1i(draw.at('u_hide'), 1);
       g.colorMask(false, false, false, false);
-      paint(groups);
+      paint(groups, true);
       g.colorMask(true, true, true, true);
     }
 
@@ -691,7 +701,8 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     prepare(name) {
       const { variants = 1 } = figureFor(name);
       for (let i = 0; i < variants && !lost; i++) {
-        if (loaded.has(`${name}:${i}`)) continue;
+        const known = loaded.get(`${name}:${i}`);
+        if (known && isWhole(known)) continue;
         load(name, i);
         return true;
       }
