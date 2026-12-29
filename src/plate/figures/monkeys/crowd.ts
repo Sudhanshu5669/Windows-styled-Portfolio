@@ -1,4 +1,5 @@
 import { FULL_SIZE, Stipple, type Vec3 } from '../../stipple';
+import { WIDEST } from '../closing';
 import { drawMonkey, HEAD_AT } from './monkey';
 import { BODY, EYE as EYES, HEAD, KEY, LETTER, OUTLINE, STILL, TEXT, WORDS } from './parts';
 import { Sketch, type Dot } from './sketch';
@@ -8,8 +9,6 @@ import { drawTypewriter } from './typewriter';
 
 // Puts the monkeys down, row by row.
 
-/** Half of the widest window, in the units of the drawing. Its box is at least 17vw high (site.css), and 2.3 of them are as high as that. */
-export const WIDEST = 1.15 / 0.17;
 /** The rows that are drawn as monkeys. Behind them, a monkey is only a dot. */
 export const DRAWN = 16;
 /** Rows close enough for you to read what is on a page, and those where you can see letters jump out of a typewriter. */
@@ -117,7 +116,7 @@ export function laySides(s: Stipple): void {
   const farUpTo = (x: number) => { for (; next < far.length && far[next].x <= x; next++) farDot(s, far[next].seat, [far[next].x, 0, 0], far[next].store); };
   for (const seat of seats) {
     farUpTo(reach(seat));
-    s.repeat(rows[seat.row], seat.row, seat.slot / 1000, reach(seat));
+    s.repeat(rows[seat.row], reach(seat), seat.row, seat.slot / 1000);
   }
   farUpTo(Infinity);
   planned = null;

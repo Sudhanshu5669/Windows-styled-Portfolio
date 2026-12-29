@@ -1,4 +1,4 @@
-import { glyph } from '../monitor/font';
+import { glyph, pack } from '../monitor/font';
 
 // What the monkeys type once it starts to make sense.
 
@@ -35,24 +35,16 @@ export const NOVELS = [
 /** The widest line on a page, and the most lines. */
 export const COLUMNS = 11, LINES = 7;
 
-// The graphics card gets all of this as whole numbers of 32 bits. A letter has room for 20 dots, and a page for 56 letters.
-export const DOTS = 20, LETTERS = 56;
-const NOTHING = 63;
+// The graphics card gets all of this as whole numbers of 32 bits. A page has room for 56 letters.
+export const LETTERS = 56;
 
 /** All the letters there are. The first 26 are what the monkeys hit most of the time. */
 export const TYPES = [...new Set('abcdefghijklmnopqrstuvwxyz' + NOVELS.flat().join('').replaceAll(' ', ''))];
 /** The novels, and after them the word and the sentence. */
 export const PAGES: readonly (readonly string[])[] = [...NOVELS, [WORD], [SENTENCE]];
 
-/** Four numbers for each letter, with the places of five dots in each: 8 times the column plus the row. */
-export function packTypes(): Uint32Array {
-  const packed = new Uint32Array(TYPES.length * 4);
-  TYPES.forEach((character, i) => {
-    const dots = glyph(character).map(([x, y]) => (x + 2) * 8 + 3 - y);
-    for (let k = 0; k < DOTS; k++) packed[i * 4 + Math.floor(k / 5)] |= (dots[k] ?? NOTHING) << (6 * (k % 5));
-  });
-  return packed;
-}
+/** What each of those letters looks like. */
+export const packTypes = (): Uint32Array => pack(TYPES.map(glyph));
 
 /** Every letter on a page, except for the spaces. Those that take the most dots come first. */
 const lettersOf = (lines: readonly string[]) => lines

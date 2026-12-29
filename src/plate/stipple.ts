@@ -123,14 +123,14 @@ export class Stipple {
   }
 
   /**
-   * Puts down all dots of another drawing once more, for something that there are many of. They get this `order` and `a`, and are
-   * sorted as if they were at `x`.
+   * Puts down all dots of another drawing once more, for something that there are many of. They are sorted as if they were at `x`, and
+   * get this `order`, and this `a` unless they should keep their own.
    */
-  repeat(from: Stipple, order: number, a: number, x: number): void {
+  repeat(from: Stipple, x: number, order: number, a?: number): void {
     const dots = Math.min(from.used, this.left), start = this.used, v = this.view;
     new Uint8Array(v.buffer).set(new Uint8Array(from.view.buffer, 0, dots * STRIDE), start * STRIDE);
     for (let at = start * STRIDE; at < (start + dots) * STRIDE; at += STRIDE) {
-      v.setInt16(at + 6, int16(a), true);
+      if (a !== undefined) v.setInt16(at + 6, int16(a), true);
       v.setUint8(at + 15, order);
     }
     this.keys.fill(this.key(x + this.aside, 0), start, start + dots);

@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { fetchFigure, figureFor, type FigureName } from '../src/plate/figures';
 import { DIAMONDS, LOOPS, loops, PITCH, rig, RIVER } from '../src/plate/figures/krishna/dance';
@@ -8,18 +9,18 @@ import { LONG } from '../src/plate/rig';
 import { MAX_PARTS } from '../src/plate/shaders';
 import { FULL_SIZE, outwards, RANGE, Stipple, STRIDE } from '../src/plate/stipple';
 
-await Promise.all([fetchFigure('vishwaroop'), fetchFigure('monkeys')]);
+await Promise.all([fetchFigure('vishwaroop'), fetchFigure('monkeys'), fetchFigure('matrix')]);
 
 // The browser can't tell you that a drawing used one dot too many: it just stays
 // blank. So every drawing is laid out here, at both of the sizes Plate.tsx asks for.
 const drawings: [FigureName, number][] = [
-  ['krishna', 0], ['ship', 0], ['banyan', 0], ['river', 0], ['abyss', 0], ['projects', 0], ['desk', 0], ['vishwaroop', 0], ['monkeys', 0],
+  ['krishna', 0], ['ship', 0], ['banyan', 0], ['river', 0], ['abyss', 0], ['projects', 0], ['desk', 0], ['vishwaroop', 0], ['monkeys', 0], ['matrix', 0],
   ...SHAPES.map((_, i): [FigureName, number] => ['cave', i]),
   ...ACTS.map((_, i): [FigureName, number] => ['monitor', i]),
 ];
 
 /** The ones that are as wide as the page. */
-const WIDE: FigureName[] = ['krishna', 'monkeys'];
+const WIDE: FigureName[] = ['krishna', 'monkeys', 'matrix'];
 
 function layOut(name: FigureName, variant: number, dots: number): Int16Array {
   const s = new Stipple(dots, 7);
@@ -124,6 +125,11 @@ describe('a drawing as wide as the page', () => {
     }
   });
 
+  test.each(WIDE)('has as many dots as the README and the blog say: %s', name => {
+    const dots = figureFor(name).sides!.dots.toLocaleString('en');
+    for (const file of ['README.md', 'content/blog/drawing-with-dots.md']) expect(fs.readFileSync(file, 'utf8')).toMatch(new RegExp(`\\b${dots}\\b`));
+  });
+
   test.each(WIDE)('has no more joints than every graphics card can take: %s', name => {
     expect(figureFor(name).joints!.byteLength).toBeLessThanOrEqual(16384);
   });
@@ -142,7 +148,7 @@ describe('a drawing as wide as the page', () => {
     all.dot(9, [3, 0, 0]);
     each.dot(9, [3, 0, 0]);
     for (const [order, a, x] of [[7, 0.25, 2], [8, -0.5, 1]]) {
-      all.repeat(one, order, a, x);
+      all.repeat(one, x, order, a);
       each.dot(3, [x, 0, 0], { store: [0.1, 0.2, 0.3], n: [0, 1, 0], b: 0.5, tone: 1, order, a });
       each.dot(4, [x, 0, 0], { store: [-0.4, 0, 0], hide: 0.1, order, a });
     }

@@ -13,6 +13,7 @@ export function noteFor(figure: SceneName, time: number): string {
       return nowShowing().note;
     case 'krishna':
     case 'monkeys':
+    case 'matrix':
       return '';
     case 'ship': {
       const planks = Math.min(PLANKS, Math.floor(time / BEAT));

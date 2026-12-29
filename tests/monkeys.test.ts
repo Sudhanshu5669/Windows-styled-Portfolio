@@ -1,11 +1,12 @@
-import fs from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { figureFor, fetchFigure } from '../src/plate/figures';
-import { DRAWN, layMiddle, laySides, need, SEATS, sketchOf, WIDEST } from '../src/plate/figures/monkeys/crowd';
+import { WIDEST } from '../src/plate/figures/closing';
+import { DRAWN, layMiddle, laySides, need, SEATS, sketchOf } from '../src/plate/figures/monkeys/crowd';
 import { LETTER, PAGE, TEXT } from '../src/plate/figures/monkeys/parts';
 import { ASIDE, ROWS, sizeOf, SPACING, YAW } from '../src/plate/figures/monkeys/space';
 import { FOUND, FURTHER, LOOP, NUMBERS, ONLY_S, STILL, tell, TYPING, walked } from '../src/plate/figures/monkeys/story';
-import { COLUMNS, DOTS, LETTERS, LINES, MOST, NOVELS, packPages, packTypes, PAGES, SENTENCE, TYPES, WORD } from '../src/plate/figures/monkeys/texts';
+import { MOST_DOTS } from '../src/plate/figures/monitor/font';
+import { COLUMNS, LETTERS, LINES, MOST, NOVELS, packPages, packTypes, PAGES, SENTENCE, TYPES, WORD } from '../src/plate/figures/monkeys/texts';
 import { COVERS, SHEET, TYPED } from '../src/plate/figures/monkeys/typewriter';
 import { FULL_SIZE, outwards, Stipple, STRIDE } from '../src/plate/stipple';
 
@@ -38,7 +39,7 @@ describe('what the monkeys type', () => {
   /** Reads the texts back, the way the shader does. */
   function read() {
     const types = packTypes(), pages = packPages();
-    const dots = TYPES.map((_, i) => Array.from({ length: DOTS }, (_, k) => (types[i * 4 + Math.floor(k / 5)] >>> (6 * (k % 5))) & 63).filter(spot => spot < 40));
+    const dots = TYPES.map((_, i) => Array.from({ length: MOST_DOTS }, (_, k) => (types[i * 4 + Math.floor(k / 5)] >>> (6 * (k % 5))) & 63).filter(spot => spot < 40));
     return PAGES.map((_, page) => Array.from({ length: LETTERS }, (_, i) => (pages[(page * LETTERS) / 2 + (i >> 1)] >>> (16 * (i % 2))) & 65535)
       .map(one => (one === 65535 ? null : { character: TYPES[one & 127], column: (one >> 7) & 31, line: one >> 12, dots: dots[one & 127] })));
   }
@@ -178,11 +179,6 @@ test('the letters come after the numbers that change, in both halves of what the
     expect([...whole.subarray(from + NUMBERS * 4, from + NUMBERS * 4 + TYPES.length * 4)]).toEqual([...packTypes()]);
     expect([...whole.subarray(from + NUMBERS * 4 + TYPES.length * 4, from + half)]).toEqual([...packPages()]);
   }
-});
-
-test('the blog post about the drawings has the right number of dots', () => {
-  const post = fs.readFileSync('content/blog/drawing-with-dots.md', 'utf8');
-  for (const name of ['krishna', 'monkeys'] as const) expect(post).toContain(` ${figureFor(name).sides!.dots.toLocaleString('en')} `);
 });
 
 test('a monkey is no wider than its place', () => {

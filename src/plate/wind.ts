@@ -31,7 +31,7 @@ function swing(x: number): number {
 }
 
 /** Never quite the same again, but smooth: a number from -1 to 1 that changes with `x`. */
-const restless = (x: number) => (swing(x) + 0.6 * swing(1.73 * x + 0.18) + 0.35 * swing(2.91 * x + 0.37)) / 1.95;
+export const restless = (x: number) => (swing(x) + 0.6 * swing(1.73 * x + 0.18) + 0.35 * swing(2.91 * x + 0.37)) / 1.95;
 
 /** Wind the way it is outside: it comes in gusts, rises and falls, and is full of eddies. */
 export class Wind {

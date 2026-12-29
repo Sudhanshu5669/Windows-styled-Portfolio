@@ -124,14 +124,20 @@ export class Rig {
 
   /** For the shader of a figure that has these joints. */
   get glsl(): string {
-    const { size, curves } = this;
+    const { size } = this;
     return /* glsl */ `
 layout(std140) uniform Joints { vec4 u_joint[${size * 2}]; };
+vec4 joint(int i) { return u_joint[past ? i + ${size} : i]; }
+${this.limbs}`;
+  }
+
+  /** The same without the joints, for a figure that has more to say than where they are. It brings its own `vec4 joint(int i)`. */
+  get limbs(): string {
+    const { curves } = this;
+    return /* glsl */ `
 const ivec2 LIMB[${curves.length}] = ivec2[](${curves.map(c => `ivec2(${c.first},${c.last})`).join()});
 const float BEND[${curves.length}] = float[](${curves.map(c => c.bend.toFixed(2)).join()});
 const float LONG = ${LONG.toFixed(1)};
-
-vec4 joint(int i) { return u_joint[past ? i + ${size} : i]; }
 
 // Where a limb is, u joints from its start, and how far its front has turned there. It goes the way of y.
 vec4 along(int limb, float u, out vec3 y) {
@@ -157,14 +163,16 @@ vec3 hang(vec3 p, out vec3 n) {
   vec3 x = normalize(cross(y, front)), z = cross(x, y);
 
   vec2 side = p.xz;
+  n = a_norm.xyz;
   if (a_norm.w != 0.) {
-    // Part of the outline. It slides round the limb to wherever that turns away from us, and
-    // comes forward a little, so that the limb does not hide it.
-    vec2 v = vec2(dot(x, eye), dot(z, eye));
-    side *= sign(a_norm.w) * normalize(vec2(v.y / p.z, -v.x / p.x));
-    at.xyz += .015 * eye;
+    // This one slides round the limb, so that it's always on the side we see: from one edge at -1 to the other at 1.
+    vec2 v = normalize(vec2(dot(x, eye), dot(z, eye)) / p.xz), on = a_norm.w * vec2(v.y, -v.x) + sqrt(1. - a_norm.w * a_norm.w) * v;
+    side *= on;
+    // At the edges it's part of the outline, and comes forward a little, so that the limb does not hide it.
+    if (abs(a_norm.w) == 1.) at.xyz += .015 * eye;
+    else n = normalize(vec3(on.x / p.x, 0., on.y / p.z));
   }
-  n = mat3(x, y, z) * a_norm.xyz;
+  n = mat3(x, y, z) * n;
   return at.xyz + x * side.x + z * side.y;
 }
 

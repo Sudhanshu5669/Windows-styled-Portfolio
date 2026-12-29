@@ -22,14 +22,39 @@ const COLUMNS = `
 export const ADVANCE = 6;
 export const LINE = 11;
 
-/** The dots of a character, counted from its middle: x to the right and y up. */
-export function glyph(character: string): [x: number, y: number][] {
+/** Dots, counted from the middle of a character: x to the right and y up. */
+export type Dots = [x: number, y: number][];
+
+/** The dots of a character. */
+export function glyph(character: string): Dots {
   const columns = COLUMNS[character.charCodeAt(0) - 32];
   if (!columns) throw new Error(`There is no "${character}" in the font of the monitor`);
-  const dots: [number, number][] = [];
+  return dotsIn(columns);
+}
+
+/** The dots in five columns, written like the ones above. */
+export function dotsIn(columns: string): Dots {
+  const dots: Dots = [];
   for (let x = 0; x < 5; x++) {
     const column = parseInt(columns.slice(x * 2, x * 2 + 2), 16);
     for (let y = 0; y < 8; y++) if (column & (1 << y)) dots.push([x - 2, 3 - y]);
   }
   return dots;
+}
+
+/** The most dots that a character has. */
+export const MOST_DOTS = 20;
+/** Where there is no dot. */
+export const NO_DOT = 63;
+
+/** For a shader: four whole numbers for each character, with the places of five dots in each. A place is 8 times the column plus the row. */
+export function pack(characters: readonly Dots[]): Uint32Array {
+  const packed = new Uint32Array(characters.length * 4);
+  characters.forEach((dots, i) => {
+    for (let k = 0; k < MOST_DOTS; k++) {
+      const place = k < dots.length ? (dots[k][0] + 2) * 8 + 3 - dots[k][1] : NO_DOT;
+      packed[i * 4 + Math.floor(k / 5)] |= place << (6 * (k % 5));
+    }
+  });
+  return packed;
 }

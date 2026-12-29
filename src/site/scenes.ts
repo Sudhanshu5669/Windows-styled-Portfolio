@@ -19,7 +19,7 @@ export interface Scene {
 export const SCENES: Record<string, readonly Scene[]> = {
   '/': [{ figure: 'monitor', boxed: true }, { figure: 'krishna', last: true }],
   '/experience': [{ figure: 'banyan' }],
-  '/projects': [{ figure: 'cave' }],
+  '/projects': [{ figure: 'cave' }, { figure: 'matrix', last: true }],
   '/blogs': [{ figure: 'river' }, { figure: 'monkeys', last: true }],
   '/behind-the-code': [{ figure: 'vishwaroop', film: true }],
 };
@@ -57,6 +57,10 @@ export const CAPTIONS: Record<SceneName, { title: string; text: string }> = {
   monkeys: {
     title: 'Infinite monkeys',
     text: 'Give them infinite typewriters, and one of them types a word. Then a sentence. Then your favourite novel.',
+  },
+  matrix: {
+    title: 'The Matrix',
+    text: 'The cave again, 2,400 years later and with better graphics. Everybody falls the first time.',
   },
   vishwaroop: {
     title: 'Vishwaroop',

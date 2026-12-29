@@ -5,7 +5,7 @@ description: How the drawings on this site work, and why there is no 3D library 
 figure: cave
 ---
 
-Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only three of them need more. Kaliya, the serpent at the end of the front page, is as wide as your window, so he brings up to 48,000 dots of his own. At the end of [the blog](/blogs) there are infinite monkeys, and it takes up to 316,000 to make them look like it. And one drawing is a film, but I'll get to that.
+Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only four of them need more. Kaliya, the serpent at the end of the front page, is as wide as your window, so he brings up to 48,000 dots of his own. At the end of [my projects](/projects) there is a whole city, and that takes up to 154,000. At the end of [the blog](/blogs) there are infinite monkeys, and it takes up to 316,000 to make them look like it. And one drawing is a film, but I'll get to that.
 
 There is no 3D library involved. It's plain WebGL2 and some shader code, because a portfolio shouldn't make your phone warm.
 
@@ -35,6 +35,12 @@ From then on the card does the work. For every frame it figures out where each d
 On the projects page something is held up to a fire, and its shadow moves across the wall of a cave. It could be a pen that fills in a form, or somebody talking to a computer. I never draw that shadow. Every dot on the wall looks back towards the fire and checks whether anything is in the way. If there is, the dot goes dark.
 
 I think Plato would have had something to say about it.
+
+## The rain doesn't fall
+
+At the end of the same page it's the cave again, only 2,400 years later. It rains green symbols there, but hardly any of them ever move. They hang in a grid, and what runs down is light. Some of the symbols are part of a house, and those just stay lit when the rain is over. That's how you find out that you were looking at a city all along.
+
+The symbols in the film are said to come from a Japanese cookbook. So in mine there is a recipe for sushi rice. It's mirrored, but it's all there.
 
 ## A film made of dots
 

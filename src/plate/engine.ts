@@ -10,7 +10,7 @@
 // with a film in it draws the sculptures of that in front (see film/index.ts).
 // It allocates next to nothing while it runs, and only runs while it can be seen.
 
-import type { Camera, Figure, Moment } from './figure';
+import type { Camera, Figure, Moment, Rgb } from './figure';
 import { figureFor, type FigureName } from './figures';
 import { createProjector, type Film, type Print, type Projector } from './film';
 import { compiler, type Compiler, type Program } from './program';
@@ -32,8 +32,6 @@ const ROOM = 48;
 const LEAVING = 0.45;
 /** Enough for a sharp picture on any laptop. Larger screens get a slightly softer one instead of a slower one. */
 const MAX_PIXELS = 8e6;
-
-type Rgb = readonly [number, number, number];
 
 export interface Palette {
   ink: Rgb;
@@ -272,8 +270,7 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
   let asked: Request | null = null; // the latest one, kept in case the browser drops the context
 
   let palette = options.palette;
-  let ink: number[] = [...palette.ink];
-  let accent: number[] = [...palette.accent];
+  const ink: number[] = [...palette.ink], accent: number[] = [...palette.accent];
   let dark = palette.dark ? 1 : 0;
   let room = ROOM;
 
@@ -475,10 +472,10 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
       parted += dt;
     }
 
-    const fade = still ? 1 : 1 - Math.exp(-dt * 6);
+    const fade = still ? 1 : 1 - Math.exp(-dt * 6), colour = figure.accent?.[palette.dark ? 'dark' : 'light'] ?? palette.accent;
     for (let i = 0; i < 3; i++) {
       ink[i] += (palette.ink[i] - ink[i]) * fade;
-      accent[i] += (palette.accent[i] - accent[i]) * fade;
+      accent[i] += (colour[i] - accent[i]) * fade;
     }
     dark += ((palette.dark ? 1 : 0) - dark) * fade;
     room += ((figure.room ?? ROOM) - room) * fade;
@@ -717,7 +714,6 @@ export function createEngine(canvas: HTMLCanvasElement, options: EngineOptions):
     },
     setPalette(next) {
       palette = next;
-      if (still) { ink = [...next.ink]; accent = [...next.accent]; }
       if (!handle) later();
     },
     setStill(next) {

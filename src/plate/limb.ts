@@ -43,6 +43,8 @@ export interface Look {
   hide?: number;
   /** How much of the accent colour is in it. */
   accent?: number;
+  /** For something that turns round: these dots slide along with the side we see, whichever that is. Good for plain surfaces. */
+  sliding?: boolean;
   /** Between the dots of a line, in a full-size drawing. */
   gap?: number;
   /** Spaces the dots of a line as if the limb were straight. Then the same line looks the same anywhere on it. */
@@ -105,13 +107,15 @@ export class Limb {
   }
 
   private dot(u: number, across: number, look: Look): void {
-    const [x, , z] = this.on(u, across), [w] = this.shape(u);
+    const [x, , z] = this.on(u, across), [w, d] = this.shape(u), { sliding } = look;
     this.s.dot(this.part, this.rig.find(this.curve, x, u, z), {
       tone: look.tone,
       a: look.accent,
       n: this.normal(u, across),
+      // 0 would mean that it stays where it is.
+      b: sliding ? across || 0.01 : 0,
       hide: cover(w - Math.abs(x), look.hide),
-      store: [x, u / LONG, z],
+      store: sliding ? [w, u / LONG, d] : [x, u / LONG, z],
       order: this.curve.id,
     });
   }

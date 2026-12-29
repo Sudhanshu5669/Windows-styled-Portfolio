@@ -1,6 +1,9 @@
 import type { Film } from './film';
 import type { Stipple } from './stipple';
 
+/** A colour, from 0 to 1. */
+export type Rgb = readonly [number, number, number];
+
 /** What the engine tells a figure on every frame. */
 export interface Moment {
   /** Seconds the drawing has been watched. Stops while the tab is hidden. */
@@ -64,6 +67,8 @@ export interface Figure {
    * soft drawings. One with hard edges would look bitten off, so it needs less.
    */
   room?: number;
+  /** What it has instead of the accent colour of the site, in the light theme and in the dark one. */
+  accent?: { light: Rgb; dark: Rgb };
   /** How large its largest dots are, in the drawing's units. 0.0044 unless it says otherwise. Small things need finer ones. */
   grain?: number;
   /** Something has to be this far behind a surface to be hidden by it. 0.045 unless it says otherwise. Thin things need less. */

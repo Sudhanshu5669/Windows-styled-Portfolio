@@ -1,5 +1,6 @@
 import type { Figure } from '../../figure';
 import { MAX_PARTS } from '../../shaders';
+import { FIT } from '../closing';
 import { layMiddle, laySides } from './crowd';
 import { glsl } from './shader';
 import { THIN } from './space';
@@ -27,7 +28,7 @@ export const monkeys: Figure = {
   glsl,
   build: layMiddle,
   joints,
-  camera: { yaw: 0, pitch: 0, at: [0, 0, 0], fit: [1.05, 1.15], lean: 0 },
+  camera: { yaw: 0, pitch: 0, at: [0, 0, 0], fit: FIT, lean: 0 },
   sides: { dots: 316000, build: laySides },
   aside: new Float32Array(MAX_PARTS),
   far: 450,
