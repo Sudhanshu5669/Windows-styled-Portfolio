@@ -2,34 +2,40 @@ import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { describe, expect, test } from 'vitest';
-import reels from '../src/plate/figures/vishwaroop/reels.json';
+import onward from '../src/plate/figures/onward/reels.json';
+import vishwaroop from '../src/plate/figures/vishwaroop/reels.json';
+import warriors from '../src/plate/figures/warriors/reels.json';
 import type { Moment } from '../src/plate/figure';
-import { createProjector, Take, Thing, type Film } from '../src/plate/film';
+import { createProjector, groupsOf, Take, Thing, type Film } from '../src/plate/film';
+import { MOST } from '../src/plate/film/bones';
 import { Pace } from '../src/plate/film/pace';
 import { Queue } from '../src/plate/film/queue';
-import { CORNER, ROW, unpack, type Reel, type Unpacked } from '../src/plate/film/reel';
+import { CORNER, early, ROW, SPOT, unpack, type Reel, type Unpacked } from '../src/plate/film/reel';
 import { Camera, Place } from '../src/plate/film/space';
 import type { Vec3 } from '../src/plate/stipple';
 
-const FOLDER = 'public/vishwaroop', read = (file: string) => readFileSync(`${FOLDER}/${file}`);
-const bundles = Object.entries(reels as unknown as Record<string, Reel>);
-const megabytes = (files: readonly string[]) => files.reduce((sum, file) => sum + read(file).length, 0) / 1e6;
+const read = (folder: string, file: string) => readFileSync(`public/${folder}/${file}`);
+/** Every film with its folder and the files in it, and how many megabytes all of it may have, and how many on a phone. */
+const films = ([['vishwaroop', vishwaroop, 12.5, 7.5], ['warriors', warriors, 15, 9], ['onward', onward, 18, 12]] as const).map(([folder, reels, all, few]) => ({ folder, all, few, bundles: Object.entries(reels as unknown as Record<string, Reel>) }));
 
-describe('the files with the sculptures', () => {
+describe.each(films)('the files with the sculptures of $folder', ({ folder, bundles, all, few }) => {
+  const megabytes = (files: readonly string[]) => files.reduce((sum, file) => sum + read(folder, file).length, 0) / 1e6;
+
   test('are all there, and nothing else is', () => {
-    expect(readdirSync(FOLDER).sort()).toEqual(bundles.flatMap(([, { files }]) => files).sort());
+    expect(readdirSync(`public/${folder}`).sort()).toEqual(bundles.flatMap(([, { files }]) => files).sort());
   });
 
   // Browsers keep them for good (see next.config.ts).
   test('have another name as soon as something in them changes', () => {
     for (const [, { files }] of bundles) {
-      for (const file of files) expect(file.split('.')[2], file).toBe(createHash('sha256').update(read(file)).digest('hex').slice(0, 8));
+      for (const file of files) expect(file.split('.')[2], file).toBe(createHash('sha256').update(read(folder, file)).digest('hex').slice(0, 8));
     }
+    expect(readFileSync('next.config.ts', 'utf8')).toContain(`'${folder}'`);
   });
 
   test('are not too large, and a phone only needs the first of every two', () => {
-    expect(megabytes(bundles.map(([, { files }]) => files[0]))).toBeLessThan(7.5);
-    expect(megabytes(bundles.flatMap(([, { files }]) => files))).toBeLessThan(12.5);
+    expect(megabytes(bundles.map(([, { files }]) => files[0]))).toBeLessThan(few);
+    expect(megabytes(bundles.flatMap(([, { files }]) => files))).toBeLessThan(all);
   });
 
   test('never call two sculptures the same', () => {
@@ -38,8 +44,8 @@ describe('the files with the sculptures', () => {
   });
 });
 
-describe.each(bundles)('unpacking %s', (_, reel) => {
-  const halves = [0, 1].map(half => [...unpack(new Uint8Array(gunzipSync(read(reel.files[half]))), reel, half)].filter(piece => piece !== undefined));
+describe.each(films.flatMap(({ folder, bundles }) => bundles.map(([name, reel]) => [name, folder, reel] as const)))('unpacking %s of %s', (_, folder, reel) => {
+  const halves = [0, 1].map(half => [...unpack(new Uint8Array(gunzipSync(read(folder, reel.files[half]))), reel, half)].filter(piece => piece !== undefined));
 
   test('gives you every sculpture in it, with all of its dots', () => {
     const names = Object.keys(reel.pieces);
@@ -49,6 +55,64 @@ describe.each(bundles)('unpacking %s', (_, reel) => {
       // The second file goes on where the first one stops, so there can never be a hole in between.
       expect([first, other.first, here + other.rows.length / ROW], name).toEqual([0, here, reel.pieces[name].dots]);
     });
+  });
+
+  test('puts all dots that are equally far apart together, and half of them are there early', () => {
+    for (const { name, piece } of halves[0]) {
+      const { dots, dense, groups = [dots] } = piece, sum = (numbers: readonly number[]) => numbers.reduce((a, b) => a + b, 0), few = sum(groups.map(early));
+      expect(sum(groups), name).toBe(dots);
+      for (const here of [few, dots]) {
+        const found = groupsOf(piece, here), lines = found.flatMap(({ parts }) => parts).sort(([a], [b]) => a - b);
+        // Every dot that is here belongs to exactly one of them.
+        lines.forEach(([first], i) => expect(first, name).toBe(i ? sum(lines[i - 1] as unknown as number[]) : 0));
+        expect(sum(found.map(({ all }) => all)), name).toBe(here);
+        for (const { all, parts } of found) expect(sum(parts.map(([, count]) => count)), name).toBe(all);
+        // Some of them have nothing in their first groups, and every further one is less dense than the one before.
+        if (here === dots) expect(found[0].dense, name).toBeCloseTo(dense * Math.SQRT1_2 ** groups.findIndex(Boolean), 5);
+        // They cover as much of it, no matter how many there are. Tiny groups come all at once.
+        else for (const [i, { all, dense: now }] of found.entries()) if (all > 200) expect(now / groupsOf(piece, dots)[i].dense, name).toBeCloseTo(0.5, 1);
+      }
+    }
+  });
+
+  test('only ties dots to bones that somebody has', () => {
+    for (const half of halves) {
+      for (const { name, piece: { joints }, bones, hull } of half) {
+        expect([!!bones, !!hull?.bones], name).toEqual([!!joints, !!joints && !!hull]);
+        if (!joints) continue;
+        const names = Object.keys(joints);
+        expect(names.length, name).toBeLessThanOrEqual(MOST);
+        // Whoever has a place in the row before the one they hang on would always be a frame late.
+        names.forEach((bone, i) => { const on = joints[bone][0]; if (on !== null) expect(names.slice(0, i), `${name}: ${bone}`).toContain(on); });
+        let most = 0, pulled = 0;
+        for (const numbers of [bones!, hull?.bones ?? []]) {
+          for (const n of numbers) {
+            most = Math.max(most, n & 31, (n >>> 5) & 31, (n >>> 10) & 31);
+            // The second one never pulls more than the first, and the third never more than the second could.
+            pulled = Math.max(pulled, (n >>> 15 & 31) / 62 + (n >>> 20 & 31) / 93);
+          }
+        }
+        expect(most, name).toBeLessThan(names.length);
+        expect(pulled, name).toBeLessThan(0.7);
+      }
+    }
+  });
+
+  test('knows where something else hangs on it', () => {
+    for (const { name, piece, spots } of halves[0]) {
+      expect(!!spots, name).toBe(!!piece.spots);
+      if (!spots) continue;
+      const { many, rows, at, size, largest } = spots, places = Array.from({ length: many }, (_, i) => rows.subarray(i * SPOT, (i + 1) * SPOT));
+      expect(rows.length).toBe(many * SPOT);
+      for (const [x, y, z, large, a, b, c, d, ...light] of places) {
+        [x, y, z].forEach((n, axis) => { expect(n - at[axis]).toBeGreaterThan(-1e-4); expect(n - at[axis]).toBeLessThan(size + 1e-4); });
+        expect(large).toBeGreaterThan(0);
+        expect(large).toBeLessThanOrEqual(largest * 1.0001);
+        // How it's turned is a quaternion, so it's as long as one.
+        expect(Math.hypot(a, b, c, d)).toBeCloseTo(1, 1);
+        for (const n of light) expect(n >= 0 && n <= 1).toBe(true);
+      }
+    }
   });
 
   // If a single number was read from the wrong place, all the ones after it would be wrong too. These come last in a file.
@@ -62,13 +126,17 @@ describe.each(bundles)('unpacking %s', (_, reel) => {
     }
   });
 
-  // However many of its dots are drawn, they are the first ones.
-  test('has the first few dots of a sculpture all over it', () => {
+  // However many of its dots are drawn, they are the first ones of every group.
+  test('has the first few dots of a group everywhere that it goes', () => {
     for (const half of halves[0]) {
-      const dots = half.rows.length / ROW, some = Math.min(dots, 1000), all = cells(half), few = cells(half, some);
-      for (const [cell, many] of all) {
-        const expected = (many / dots) * some;
-        if (expected > 20) expect((few.get(cell) ?? 0) / expected, half.name).toBeGreaterThan(0.3);
+      let first = 0;
+      for (const dots of half.piece.groups?.map(early) ?? [half.rows.length / ROW]) {
+        const some = Math.min(dots, 1000), all = cells(half, first, dots), few = cells(half, first, some);
+        // How many of them are where they should be, if every place had its share. As long as there are only a few, they can't go into
+        // every groove of an engraving or onto every twig, so it's never all of them.
+        const right = [...all].reduce((sum, [cell, many]) => sum + Math.min(few.get(cell) ?? 0, (many / dots) * some), 0) / some;
+        if (dots > 200) expect(right, half.name).toBeGreaterThan(0.7);
+        first += dots;
       }
     }
   });
@@ -81,10 +149,10 @@ function sampled(numbers: Uint16Array): number[] {
   return most;
 }
 
-/** How many of its first dots are in each cell of a grid. */
-function cells({ rows }: Unpacked, dots = rows.length / ROW): Map<number, number> {
+/** How many of these dots are in each cell of a grid. */
+function cells({ rows }: Unpacked, first: number, dots: number): Map<number, number> {
   const words = new Uint16Array(rows.buffer), found = new Map<number, number>();
-  for (let i = 0; i < dots; i++) {
+  for (let i = first; i < first + dots; i++) {
     const [x, y, z] = [0, 1, 2].map(axis => words[(i * ROW) / 2 + axis] >> 13), cell = x * 64 + y * 8 + z;
     found.set(cell, (found.get(cell) ?? 0) + 1);
   }
@@ -200,6 +268,8 @@ describe('places and cameras', () => {
     const camera = new Camera();
     Object.assign(camera, { eye: [3, 1, 4], target: [1, 0, -2], shift: [0.2, -0.3], roll: 0.4, lens: 6 }).aim();
     for (const x of [-4, 0, 2.5]) expect(camera.project(camera.across(x, 0.7, -3), 0.7, -3).x).toBeCloseTo(x, 5);
+    const { x, y, far } = camera.project(...camera.place(-1.5, 0.8, 7));
+    near([x, y, far], [-1.5, 0.8, 7]);
   });
 
   test('something can be cut along a plane in the world, wherever it stands', () => {
@@ -223,7 +293,7 @@ test('a picture taken while the shaders get ready is not the last one', () => {
   let compiled = false;
   const met: boolean[] = [];
   const program = { handle: {}, at: () => null, ready: () => compiled }, gl = { createVertexArray: () => ({}) } as unknown as WebGL2RenderingContext;
-  const film: Film = { reels: [], few: 0, due: () => 0, beyond: [0, 0], shoot: (_, has) => { met.push(has('somebody')); compiled = true; return 0; } };
+  const film: Film = { folder: 'nowhere', reels: [], few: 0, due: () => 0, beyond: [0, 0], shoot: (_, has) => { met.push(has('somebody')); compiled = true; return 0; } };
   const plays = createProjector(gl, { parallel: true, busy: () => false, compile: () => program }, film, { half: false, onLoad() {} });
   plays.shoot({} as Moment);
   expect(met).toEqual([false]);

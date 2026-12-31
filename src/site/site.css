@@ -260,6 +260,10 @@
       padding-block: 0 1.75rem;
     }
   }
+  /* People need more room than that. It's the golden ratio twice, one next to the other. */
+  .plate:is([data-figure='warriors'], [data-figure='onward']) .stage {
+    height: clamp(20rem, 100vw / 2.618, 86svh);
+  }
   /* One with hard edges stays inside the column. Its box is as large as the drawing, and as wide as the text. */
   .plate[data-boxed] {
     margin-top: 2.25rem;

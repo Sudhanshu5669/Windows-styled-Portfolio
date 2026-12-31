@@ -3,10 +3,11 @@
 
 import type { Moment } from '../../../figure';
 import type { Take } from '../../../film';
-import type { Camera } from '../../../film/space';
-import { clamp } from '../../../maths';
+import { fly as flyPast, type Camera, type Key } from '../../../film/space';
 import type { Vec3 } from '../../../stipple';
 import type { Dawn, Kind, Song } from '../sky';
+
+export type { Key };
 
 /** What the dots behind everything are: which kind, since when, how large, how strong, and how much the stars stretch (see sky.ts). */
 export interface Backdrop {
@@ -64,37 +65,10 @@ export interface Scene {
   from?: { scene: Scene; sooner: number };
 }
 
-/** Where the camera is at a certain time. */
-export interface Key {
-  t: number;
-  eye: Vec3;
-  target: Vec3;
-  lens?: number;
-  roll?: number;
-}
-
-/** Flies past all of these places, in smooth curves. It rests at the first one and at the last one. */
-export function fly(camera: Camera, keys: readonly Key[], t: number): Camera {
-  let i = 0;
-  while (i < keys.length - 2 && t > keys[i + 1].t) i++;
-  const [a, b, c, d] = [keys[Math.max(i - 1, 0)], keys[i], keys[i + 1], keys[Math.min(i + 2, keys.length - 1)]], long = c.t - b.t, k = clamp((t - b.t) / long, 0, 1);
-  const curve = (p: number, q: number, r: number, s: number) => {
-    const from = i > 0 ? ((r - p) / (c.t - a.t)) * long : 0, to = i < keys.length - 2 ? ((s - q) / (d.t - b.t)) * long : 0;
-    return (2 * k ** 3 - 3 * k ** 2 + 1) * q + (k ** 3 - 2 * k ** 2 + k) * from + (3 * k ** 2 - 2 * k ** 3) * r + (k ** 3 - k ** 2) * to;
-  };
-  const place = (which: 'eye' | 'target'): Vec3 => {
-    const along = (n: 0 | 1 | 2) => curve(a[which][n], b[which][n], c[which][n], d[which][n]);
-    return [along(0), along(1), along(2)];
-  };
-  camera.eye = place('eye');
-  camera.target = place('target');
-  camera.lens = curve(a.lens ?? LENS, b.lens ?? LENS, c.lens ?? LENS, d.lens ?? LENS);
-  camera.roll = curve(a.roll ?? 0, b.roll ?? 0, c.roll ?? 0, d.roll ?? 0);
-  return camera.aim();
-}
-
 /** How wide the view is inside. */
 export const LENS = 5.6;
+/** Flies past all of these places, in smooth curves. It rests at the first one and at the last one. */
+export const fly = (camera: Camera, keys: readonly Key[], t: number): Camera => flyPast(camera, keys, t, LENS);
 /** The scenes were built for a window that is not much wider than this (half of it, in units of the page). */
 export const REACH = 4.9;
 

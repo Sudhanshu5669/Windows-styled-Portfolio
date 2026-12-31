@@ -192,6 +192,7 @@ const needed = Object.values(reels).map(({ pieces }) => {
 });
 
 const film: Film = {
+  folder: 'vishwaroop',
   reels: Object.values(reels),
   few: 3,
   due: reel => (needed[reel] - clock) / speed,

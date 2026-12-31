@@ -124,11 +124,50 @@ export class Camera {
     return { x: (m[0] * a + m[3] * b + m[6] * c) * zoom + shift[0], y: (m[1] * a + m[4] * b + m[7] * c) * zoom + shift[1], zoom, far };
   }
 
-  /** The other way round: how far right in the world something has to be, at this height and this far back, to turn up there on the page. */
+  /** The other way round: what is this far away, and turns up there on the page. */
+  place(x: number, y: number, far: number): Vec3 {
+    const { eye, look: m, lens, shift } = this, a = ((x - shift[0]) * far) / lens, b = ((y - shift[1]) * far) / lens;
+    return [eye[0] + m[0] * a + m[1] * b - m[2] * far, eye[1] + m[3] * a + m[4] * b - m[5] * far, eye[2] + m[6] * a + m[7] * b - m[8] * far];
+  }
+
+  /** How far right in the world something has to be, at this height and this far back, to turn up there on the page. */
   across(x: number, y: number, z: number): number {
     const { eye, look: m, lens, shift } = this, much = (x - shift[0]) / lens, along = (i: number) => m[i] + much * m[i + 2];
     return eye[0] - (along(3) * (y - eye[1]) + along(6) * (z - eye[2])) / along(0);
   }
+}
+
+/** Where the camera is at a certain time. */
+export interface Key {
+  t: number;
+  eye: Vec3;
+  target: Vec3;
+  lens?: number;
+  roll?: number;
+}
+
+/**
+ * Flies past all of these places, in smooth curves. It rests at the first one and at the last one. `lens` is for those that have none.
+ * A steady camera never swings further than they are, so whatever it has come for stays in the middle of the picture.
+ */
+export function fly(camera: Camera, keys: readonly Key[], t: number, lens = 8, steady = false): Camera {
+  let i = 0;
+  while (i < keys.length - 2 && t > keys[i + 1].t) i++;
+  const [a, b, c, d] = [keys[Math.max(i - 1, 0)], keys[i], keys[i + 1], keys[Math.min(i + 2, keys.length - 1)]], long = c.t - b.t, k = clamp((t - b.t) / long, 0, 1);
+  const past = (usual: number, before: number, after: number) => (!steady ? usual : before * after <= 0 ? 0 : Math.sign(usual) * Math.min(Math.abs(usual), 2 * Math.abs(before), 2 * Math.abs(after)));
+  const curve = (p: number, q: number, r: number, s: number) => {
+    const from = i > 0 ? past((r - p) / (c.t - a.t), (q - p) / (b.t - a.t), (r - q) / long) * long : 0, to = i < keys.length - 2 ? past((s - q) / (d.t - b.t), (r - q) / long, (s - r) / (d.t - c.t)) * long : 0;
+    return (2 * k ** 3 - 3 * k ** 2 + 1) * q + (k ** 3 - 2 * k ** 2 + k) * from + (3 * k ** 2 - 2 * k ** 3) * r + (k ** 3 - k ** 2) * to;
+  };
+  const place = (which: 'eye' | 'target'): Vec3 => {
+    const along = (n: 0 | 1 | 2) => curve(a[which][n], b[which][n], c[which][n], d[which][n]);
+    return [along(0), along(1), along(2)];
+  };
+  camera.eye = place('eye');
+  camera.target = place('target');
+  camera.lens = curve(a.lens ?? lens, b.lens ?? lens, c.lens ?? lens, d.lens ?? lens);
+  camera.roll = curve(a.roll ?? 0, b.roll ?? 0, c.roll ?? 0, d.roll ?? 0);
+  return camera.aim();
 }
 
 // --- Timing ---

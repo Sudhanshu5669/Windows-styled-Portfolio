@@ -18,10 +18,10 @@ export interface Scene {
 /** The drawings on every page, from top to bottom. */
 export const SCENES: Record<string, readonly Scene[]> = {
   '/': [{ figure: 'monitor', boxed: true }, { figure: 'krishna', last: true }],
-  '/experience': [{ figure: 'banyan' }],
+  '/experience': [{ figure: 'banyan' }, { figure: 'onward', last: true, film: true }],
   '/projects': [{ figure: 'cave' }, { figure: 'matrix', last: true }],
   '/blogs': [{ figure: 'river' }, { figure: 'monkeys', last: true }],
-  '/behind-the-code': [{ figure: 'vishwaroop', film: true }],
+  '/behind-the-code': [{ figure: 'vishwaroop', film: true }, { figure: 'warriors', last: true, film: true }],
 };
 
 export const LOST: readonly Scene[] = [{ figure: 'abyss' }];
@@ -65,6 +65,14 @@ export const CAPTIONS: Record<SceneName, { title: string; text: string }> = {
   vishwaroop: {
     title: 'Vishwaroop',
     text: 'Arjun asked to see his real form. It was everything at once, us included, so he asked him to change back.',
+  },
+  warriors: {
+    title: 'Ten thousand days',
+    text: 'A thousand days of practice to forge, said Musashi, and ten thousand to refine. Then Arjun, Achilles, Hanuman and Lancelot: nobody here is in a hurry.',
+  },
+  onward: {
+    title: 'One more step',
+    text: 'It storms, it burns, it’s Monday. Whoever it is, and whatever is in the way, it’s always the same step.',
   },
   abyss: {
     title: 'Nietzsche’s abyss',

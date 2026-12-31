@@ -12,6 +12,9 @@ export const MAX_TEXT = 10;
 /** How many parts a wide drawing can have. */
 export const MAX_PARTS = 80;
 
+/** How many rows of four numbers a figure can hand to its shader (see `data` in figure.ts). */
+export const MAX_ROWS = 42;
+
 /** Where a part of a wide drawing belongs (see `aside` in figure.ts). */
 const ASIDE = /* glsl */ `
 uniform bool u_wide;
@@ -33,7 +36,7 @@ uniform float u_time, u_dt, u_since, u_dark, u_snap;
 uniform float u_grow; // seconds since the sides of a wide drawing began to appear
 uniform vec4 u_live, u_lived; // the figure's own numbers, this frame and last
 uniform vec4 u_pointer; // xy in view units, z radius, w strength
-uniform vec4 u_data[20];     // more of those, up to 80
+uniform vec4 u_data[${MAX_ROWS}]; // more of those
 uniform mat3 u_cam;
 uniform vec3 u_at;
 uniform float u_dist;

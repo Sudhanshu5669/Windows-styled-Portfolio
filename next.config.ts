@@ -32,7 +32,7 @@ const nextConfig: NextConfig = {
       ],
     })),
     // The sculptures. What is in a file can only change together with its name, so nobody has to fetch one twice.
-    { source: '/vishwaroop/:file', headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] },
+    ...['vishwaroop', 'warriors', 'onward'].map(film => ({ source: `/${film}/:file`, headers: [{ key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }] })),
   ],
 
   rewrites: async () => ({

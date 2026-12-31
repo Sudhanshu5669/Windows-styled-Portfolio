@@ -14,6 +14,8 @@ export function noteFor(figure: SceneName, time: number): string {
     case 'krishna':
     case 'monkeys':
     case 'matrix':
+    case 'warriors':
+    case 'onward':
       return '';
     case 'ship': {
       const planks = Math.min(PLANKS, Math.floor(time / BEAT));

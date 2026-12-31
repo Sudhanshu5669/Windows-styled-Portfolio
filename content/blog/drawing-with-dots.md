@@ -5,7 +5,7 @@ description: How the drawings on this site work, and why there is no 3D library 
 figure: cave
 ---
 
-Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only four of them need more. Kaliya, the serpent at the end of the front page, is as wide as your window, so he brings up to 48,000 dots of his own. At the end of [my projects](/projects) there is a whole city, and that takes up to 154,000. At the end of [the blog](/blogs) there are infinite monkeys, and it takes up to 316,000 to make them look like it. And one drawing is a film, but I'll get to that.
+Every drawing on this site is made of the same dots. There are 16,000 of them on a laptop and 12,000 on a phone. When you go from one page to another they let go of one picture, drift for a moment, and settle into the next. Only six of them need more. Kaliya, the serpent at the end of the front page, is as wide as your window, so he brings up to 48,000 dots of his own. At the end of [my projects](/projects) there is a whole city, and that takes up to 154,000. At the end of [the blog](/blogs) there are infinite monkeys, and it takes up to 316,000 to make them look like it. And three of them are films, but I'll get to that.
 
 There is no 3D library involved. It's plain WebGL2 and some shader code, because a portfolio shouldn't make your phone warm.
 
@@ -53,6 +53,14 @@ Each sculpture also has a hull that you never see. It only hides the dots behind
 The other 16,000 have a part in it too. They are the light behind Vishnu, then the stars, and when you leave they fly on to the next page.
 
 At its busiest, this is four times as much work as any other drawing here. If your graphics card can't keep up, it gets fewer dots, and larger ones.
+
+At the end of that page there is another film, about five fighters who have practised for so long that they're calm. They have to move, and a sculpture can't. So they have bones, and every dot on them knows which ones it follows. When Hanuman takes a step, JavaScript only says where his heel and his toes are. His knee comes along, and so do the 600,000 dots on him. More than a third of those are fur.
+
+The last of the five waits below a tree in full bloom. It has 5,153 flowers, and it's always the same one.
+
+At the end of [my experience](/experience) somebody just walks. There is a storm, a war, the bottom of the sea, hell and a Monday, nine worlds in all, and it's the same walk in every one of them. Each world takes a whole number of steps. So when the next one blows in like bad weather, the new foot comes down exactly when the old one would have. The only thing that gets through is a scarf.
+
+None of the weather is stored anywhere. The graphics card knows for every drop of rain where it began and how fast it is, and works out where it has to be by now. Snow and sand are the same few lines with other numbers.
 
 ## Staying out of the way
 
